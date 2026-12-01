@@ -155,6 +155,34 @@ const DEFAULTS = {
 };
 
 let S = load();
+
+/* ---------- one-time sync: Harry balance as of Tue Dec 1, 2026 ----------
+   From the Sept 5 agreement sheet (Harry's 10/28 balance $1,800), plus Nov rent + $75 late fee ($950),
+   minus Nov 22 $225 and Nov 23 $100 = $2,425, plus December rent $875 = $3,300. */
+const HARRY_LOG = [
+  ['2026-05-17',10,'Late payment fee'],['2026-05-26',100,'Rent'],['2026-05-28',75,'Rent'],
+  ['2026-06-01',100,'Rent'],['2026-06-03',75,'Rent'],['2026-06-04',25,'Rent'],['2026-06-09',100,'Rent'],
+  ['2026-06-16',100,'Rent'],['2026-06-21',100,'Rent'],['2026-06-23',100,'Rent'],['2026-06-28',200,'Rent'],
+  ['2026-07-11',225,'Rent'],['2026-07-26',250,'Rent'],
+  ['2026-09-04',500,'Agreement down payment'],['2026-09-11',150,'Agreement'],['2026-09-12',100,'Agreement'],
+  ['2026-09-19',100,'Agreement'],['2026-10-03',50,'Agreement'],['2026-10-03',250,'Agreement (cash)'],
+  ['2026-10-23',300,'Agreement'],['2026-11-22',225,'Rent'],['2026-11-23',100,'Rent']
+];
+(function syncHarry(){
+  S.sync = S.sync || {};
+  if(S.sync.harry20261201) return;
+  S.owed = 3300; S.owedConfirmed = false;
+  if(!S.rentAdded.includes('2026-12')) S.rentAdded.push('2026-12');
+  S.promise = {amount:875, start:'2026-12-01', due:'2026-12-09'};
+  S.sync.harry20261201 = true;
+  save();
+})();
+function harryRecord(){
+  const rows = HARRY_LOG.map(([d,a,n])=>({date:d,amount:a,note:n}));
+  S.out.filter(e=>e.pile==='harry' && e.date>='2026-12-01').forEach(e=>rows.push({date:e.date,amount:e.amount,note:e.note||'Logged in GTL'}));
+  return rows.sort((a,b)=>a.date<b.date?1:-1);
+}
+
 let tab = 'today';
 let src = 'DoorDash';
 
@@ -465,7 +493,7 @@ function viewToday(calc){
   <div class="card">
     <h2>What you owe Harry</h2>
     <div class="row"><span class="big ${S.owed>0?'amber':'green'}">${$(S.owed)}</span>${S.owedConfirmed?'':'<span class="muted" style="font-size:12px">estimate</span>'}</div>
-    <div class="hint">Every payment to Harry logged below lowers this. Update it in Setup when Harry gives you the exact number.</div>
+    <div class="hint">As of Dec 1: $2,425 behind + December rent $875. Ask Harry: did he charge a November late fee? Is the $82 electric on top? Every Harry payment you log lowers this.</div>
   </div>
   ${promise}
 
@@ -521,8 +549,15 @@ function viewHistory(){
   S.income.forEach(e=>(days[e.date]=days[e.date]||{in:[],out:[]}).in.push(e));
   S.out.forEach(e=>(days[e.date]=days[e.date]||{in:[],out:[]}).out.push(e));
   const keys = Object.keys(days).sort().reverse();
-  if(!keys.length) return `<div class="top"><h1>History</h1></div><div class="card muted">Nothing logged yet. Every entry you make shows up here, back to the first one.</div>`;
-  return `<div class="top"><h1>History</h1><span class="sub">${keys.length} days logged</span></div>` + keys.map(k=>{
+  const rec = harryRecord(); const byMonth = {};
+  rec.forEach(r=>{ const m=r.date.slice(0,7); byMonth[m]=(byMonth[m]||0)+r.amount; });
+  const harryCard = `<div class="card"><h2>Payments to Harry</h2>
+    ${Object.keys(byMonth).sort().reverse().map(m=>`<div class="entry"><span>${parseKey(m+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</span><b>${$(byMonth[m])}</b></div>`).join('')}
+    <details style="margin-top:8px"><summary class="muted">Every payment (${rec.length})</summary>
+    ${rec.map(r=>`<div class="entry"><span>${nice(r.date)} <span class="muted">${esc(r.note)}</span></span><span>${$(r.amount)}</span></div>`).join('')}</details>
+    <div class="hint">Rent is $875 a month. Any month under that adds to what you owe.</div></div>`;
+  if(!keys.length) return `<div class="top"><h1>History</h1></div>${harryCard}<div class="card muted">Nothing logged yet. Every entry you make shows up here, back to the first one.</div>`;
+  return `<div class="top"><h1>History</h1><span class="sub">${keys.length} days logged</span></div>${harryCard}` + keys.map(k=>{
     const d = days[k];
     const tin = d.in.reduce((a,e)=>a+e.amount,0), tout = d.out.reduce((a,e)=>a+e.amount,0);
     return `<div class="card"><div class="row" style="margin-bottom:6px"><b>${nice(k)}</b><span><span class="green">+${$(tin)}</span>${tout?` <span class="muted">/ -${$(tout)}</span>`:''}</span></div>
