@@ -121,12 +121,16 @@
   .blk.now{background:rgba(43,214,107,.08);outline:1px solid var(--line)}
   .blk.key .what{font-weight:700;color:var(--green2)}
   .tazcard{display:flex;align-items:center;gap:12px;padding:10px 14px}
-  .tazbox{background:#0b3a20;border:1px solid var(--line);padding:6px;line-height:0;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
+  .tazbox{background:#031a0c;border:1px solid var(--line);padding:6px;line-height:0;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
   .taz{display:block;image-rendering:pixelated}
   .taz.hype{animation:bob 1.6s steps(2) infinite}
   .taz.hype rect[fill="#ff2a2a"]{filter:drop-shadow(0 0 .6px #ff2a2a)}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
   .bubble{flex:1;font-size:14px;letter-spacing:1px;color:var(--green2);border:1px dashed var(--line);padding:8px 10px;position:relative}
+
+  .buddy{display:block;color:var(--green2);filter:drop-shadow(0 0 3px rgba(98,255,150,.55))}
+  .buddy.hype{animation:bob 1.2s ease-in-out infinite}
+  .buddy.rolling{animation:bob 2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -426,43 +430,43 @@ function viewPlan(){
   <div class="hint">Tap a block to check it off. Workouts: push-ups, squats, lunges, planks x3, or a walk-jog with Luna.</div>`;
 }
 
-/* ---------- Tazmanian Trader buddy (original pixel art) ---------- */
-const TAZ_ROWS = [
-  "................",
-  ".....KKKKKK.....",
-  "....KKKKKKKK....",
-  "...KKKKKKKKKK...",
-  "..PKBBBBBBBBBBBB",
-  "..PFFFFFFFFFFP..",
-  "..FFEEFFFFEEFF..",
-  "..FFEEFFFFEEFF..",
-  "..FFFFFFFFFFFF..",
-  "...FFFSSSSFFF...",
-  "...FFSWMWMSFF...",
-  "....FFFFFFFF....",
-  "....GGGGGGGG....",
-  ".....G....G.....",
-  "......GOOG......",
-  ".......OO......."
-];
-const TAZ_COL = {K:'#151515',B:'#262626',P:'#c46a6a',F:'#3b2a22',E:'#ff2a2a',S:'#6b4a3a',W:'#f4f0e6',M:'#160806',G:'#f0c040',O:'#c9961a'};
-function tazSVG(size, mood){
-  let r = '';
-  TAZ_ROWS.forEach((row,y)=>[...row].forEach((c,x)=>{
-    if(c==='.') return;
-    let col = TAZ_COL[c];
-    if(c==='E' && mood==='chill' && y===6) col = TAZ_COL.F;   // half-closed eyes when chilling
-    r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`;
-  }));
-  return `<svg class="taz ${mood}" viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges">${r}</svg>`;
+/* ---------- the buddy: original line-art cartoon guy (cap, hoodie, chain) ---------- */
+function buddySVG(size, mood){
+  const L = 'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  const head = `
+    <circle cx="30" cy="20" r="10" fill="var(--bg)" ${L}/>
+    <path d="M20.5 17 Q30 5 39.5 17 Z" fill="var(--bg)" ${L}/>
+    <path fill="none" d="M37 16.5 L47 18" ${L}/>
+    <circle cx="26.5" cy="21" r="1.2" fill="currentColor"/><circle cx="33.5" cy="21" r="1.2" fill="currentColor"/>
+    ${mood==='chill' ? `<path fill="none" d="M26.5 26 L33.5 26" ${L}/>` : `<path d="M25.5 25 Q30 29.5 34.5 25" fill="none" ${L}/>`}`;
+  const body = `
+    <path d="M19 62 L19 40 Q19 32 30 32 Q41 32 41 40 L41 62 Z" fill="var(--bg)" ${L}/>
+    <path d="M24 33 Q30 39 36 33" fill="none" ${L}/>
+    <path d="M26 37 L30 43 L34 37" fill="none" stroke="var(--amber)" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="30" cy="45" r="1.8" fill="none" stroke="var(--amber)" stroke-width="1.6"/>
+    <path fill="none" d="M23 54 L37 54" ${L}/>`;
+  const legs = `
+    <path fill="none" d="M23 62 L22 82" ${L}/><path fill="none" d="M37 62 L38 82" ${L}/>
+    <path fill="none" d="M22 82 L16 83" ${L}/><path fill="none" d="M38 82 L44 83" ${L}/>`;
+  let arms;
+  if(mood==='hype') arms = `
+    <path fill="none" d="M41 40 L50 28 L52 18" ${L}/><circle cx="52.5" cy="15.5" r="3" fill="var(--bg)" ${L}/>
+    <path fill="none" d="M19 40 L11 50 L13 58" ${L}/>`;
+  else if(mood==='rolling') arms = `
+    <path fill="none" d="M41 40 L48 52" ${L}/><rect x="44" y="52" width="12" height="11" rx="1.5" fill="var(--bg)" ${L}/>
+    <path d="M47 52 L47 49 L53 49 L53 52" fill="none" ${L}/>
+    <path fill="none" d="M19 40 L13 54" ${L}/>`;
+  else arms = `
+    <path fill="none" d="M19 41 L22 53 L28 54" ${L}/><path fill="none" d="M41 41 L38 53 L32 54" ${L}/>`;
+  return `<svg class="buddy ${mood}" viewBox="0 0 60 88" width="${size}" height="${size*88/60}">${legs}${body}${arms}${head}</svg>`;
 }
-function tazCard(earned, target, streakN){
-  let mood = 'hype', line;
-  if(target && earned >= target) line = 'GOAL HIT. STACK IT.';
-  else if(earned > 0) line = target ? `KEEP ROLLING. ${$(target-earned)} TO THE GOAL.` : 'MONEY IN. LOG IT, PILE IT.';
-  else { mood = 'chill'; line = target ? "NEW DAY. LET'S GET IT." : 'DAY OFF. RECHARGE.'; }
+function buddyCard(earned, target, streakN){
+  let mood, line;
+  if(target && earned >= target){ mood='hype'; line='GOAL HIT. STACK IT.'; }
+  else if(earned > 0){ mood='rolling'; line = target ? `KEEP ROLLING. ${$(target-earned)} TO THE GOAL.` : 'MONEY IN. LOG IT, PILE IT.'; }
+  else { mood='chill'; line = target ? "NEW DAY. LET'S GET IT." : 'DAY OFF. RECHARGE.'; }
   if(streakN >= 3) line += ` ${streakN} DAYS STRAIGHT.`;
-  return `<div class="card tazcard"><div class="tazbox">${tazSVG(64,mood)}</div><div class="bubble">${line}</div></div>`;
+  return `<div class="card tazcard"><div class="tazbox">${buddySVG(46,mood)}</div><div class="bubble">${line}</div></div>`;
 }
 
 /* ---------- views ---------- */
@@ -512,7 +516,7 @@ function viewToday(calc){
 
   return `
   <div class="top"><h1>GTL</h1><span class="sub">${nice(k)} · 🔥 ${streak()} day streak</span></div>
-  ${tazCard(day.earned, target, streak())}
+  ${buddyCard(day.earned, target, streak())}
   ${banners()}
   <div class="card">
     <h2>Today</h2>
