@@ -6,8 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GTL">
-<meta name="theme-color" content="#0b1411">
+<meta name="theme-color" content="#020d06">
 <title>GTL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0b1411; --card:#13201b; --card2:#182822; --line:#24372f;
@@ -67,6 +69,57 @@
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--green);color:#fff;padding:10px 16px;border-radius:20px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.on{opacity:1}
   .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+
+  /* ===== Retro green terminal theme ===== */
+  :root{
+    --bg:#020d06; --card:#03160a; --card2:#052010; --line:#1b6b3a;
+    --text:#62ff96; --muted:#2fa860; --green:#2bd66b; --green2:#9dffbf;
+    --red:#ff6a4d; --amber:#ffc23d; --blue:#62ff96;
+  }
+  html,body{font-family:'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace;background:var(--bg)}
+  body{text-shadow:0 0 6px rgba(98,255,150,.35)}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;
+    background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px);mix-blend-mode:multiply}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:19;
+    background:radial-gradient(ellipse at center,rgba(98,255,150,.06) 0%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+  h1{font-size:26px;letter-spacing:3px;text-transform:uppercase}
+  h2{color:var(--muted);letter-spacing:2px}
+  .card{border-radius:4px;border:1px solid var(--line);box-shadow:inset 0 0 18px rgba(43,214,107,.06),0 0 10px rgba(43,214,107,.08)}
+  .banner{border-radius:4px;text-transform:uppercase;font-size:13px;letter-spacing:1px}
+  .b-amber{background:#1f1600;border-color:#7a5a10;color:var(--amber)}
+  .b-green,.b-blue{background:#05240f;border-color:var(--line);color:var(--green2)}
+  .big{font-size:36px;letter-spacing:1px}
+  .bar{border-radius:0;border:1px solid var(--line);background:transparent;height:12px}
+  .bar>div{border-radius:0;background:var(--green);box-shadow:0 0 8px var(--green)}
+  input,select{border-radius:2px;background:#010a04;border-color:var(--line);color:var(--text);font-family:inherit;text-shadow:inherit}
+  input::placeholder{color:#1e7a43}
+  input[type=date]{color-scheme:dark}
+  .chip{border-radius:2px;background:transparent;border-color:var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .chip.on{background:var(--green);border-color:var(--green);color:#021a0b;text-shadow:none}
+  .btn{border-radius:2px;background:var(--green);color:#021a0b;text-transform:uppercase;letter-spacing:2px;text-shadow:none;box-shadow:0 0 12px rgba(43,214,107,.35)}
+  .btn:active{background:var(--green2)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none;text-shadow:inherit}
+  .btn.red{background:transparent;color:var(--red);border:1px solid #7a2a1d;box-shadow:none}
+  .pile,.entry{border-top:1px dashed var(--line)}
+  .day .col{border-radius:0;background:transparent;border:1px solid var(--line)}
+  .day .fill{border-radius:0;box-shadow:0 0 8px var(--green)}
+  .day .tgt{border-top:2px dashed var(--amber)}
+  nav{background:#010a04f2;border-top:2px solid var(--line)}
+  nav button{font-family:inherit;text-transform:uppercase;letter-spacing:1.5px;font-size:13px;color:var(--muted);text-shadow:inherit;border-radius:2px;margin:0 2px}
+  nav button.on{color:#021a0b;background:var(--green);text-shadow:none}
+  .toast{border-radius:2px;background:var(--green);color:#021a0b;text-shadow:none;text-transform:uppercase;letter-spacing:1px}
+  .x{color:var(--muted)}
+  /* plan checklist */
+  .daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .daychips .chip{padding:8px 0;text-align:center;font-size:12px;letter-spacing:0}
+  .blk{display:grid;grid-template-columns:28px 74px 1fr;gap:8px;align-items:start;padding:11px 0;border-top:1px dashed var(--line)}
+  .blk:first-child{border-top:none}
+  .box{width:22px;height:22px;border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-weight:900;color:#021a0b;margin-top:1px}
+  .blk.done .box{background:var(--green)}
+  .blk.done .what{color:var(--muted);text-decoration:line-through}
+  .blk .t{color:var(--green2);font-size:14px}
+  .blk.now{background:rgba(43,214,107,.08);outline:1px solid var(--line)}
+  .blk.key .what{font-weight:700;color:var(--green2)}
 </style>
 </head>
 <body>
@@ -98,7 +151,7 @@ const DEFAULTS = {
   rentAdded: [],                        // months (YYYY-MM) where rent was added to what you owe
   promise: {amount:300, due:'2026-11-22', start:'2026-11-22'},
   startDate: null,                      // splits are counted from this day (first log if null)
-  income: [], out: [], off: []
+  income: [], out: [], off: [], checks: {}
 };
 
 let S = load();
@@ -218,6 +271,125 @@ function addRent(month){
   S.owed = r2(S.owed + S.rent); S.rentAdded.push(month); save(); toast('Rent added to what you owe'); render();
 }
 const pileName = id => (S.piles.find(p=>p.id===id)||{name:id}).name;
+
+
+/* ---------- daily plan (schedule checklist) ---------- */
+const PLAN = {
+  d150: [
+    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['7:00','Drive Woody to New Britain and back'],
+    ['7:55','Breakfast'],
+    ['8:30','Walk Luna'],
+    ['9:00','Calls and emails'],
+    ['9:30','1 hour of project time, then stop'],
+    ['10:30','Pack food and water for the car'],
+    ['11:00','DASH LUNCH (to 2:00)',1],
+    ['2:00','Eat packed lunch, rest'],
+    ['3:00','Walk Luna, feed the animals'],
+    ['3:30','Woody time or downtime'],
+    ['4:30','DASH DINNER (to 8:30)',1],
+    ['8:30','Home: dinner, animals'],
+    ['9:15','GTL: log money, set aside piles',1],
+    ['9:30','Free time. Woody first if she is around'],
+    ['11:30','Wind down. Screens off by midnight'],
+    ['12:30','Sleep']
+  ],
+  sat: [
+    ['8:00','Up. Hygiene, feed the animals, breakfast'],
+    ['9:00','Long walk with Luna'],
+    ['10:00','Free time'],
+    ['11:00','DASH LUNCH (to 2:00)',1],
+    ['2:00','Rest, food, Woody time'],
+    ['4:30','DASH DINNER (to 8:30)',1],
+    ['8:30','Home: dinner, animals'],
+    ['9:15','GTL: log money, set aside piles',1],
+    ['9:30','Saturday night off. No work, no trading'],
+    ['1:00','Sleep']
+  ],
+  d100: [
+    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['7:00','Drive Woody to New Britain and back'],
+    ['7:55','Breakfast'],
+    ['8:30','Walk Luna'],
+    ['9:00','Calls and emails'],
+    ['9:30','Free time'],
+    ['10:00','Project time or errands (2 hours max)'],
+    ['12:00','Lunch at home'],
+    ['1:00','Free time, nap, or pick up Woody'],
+    ['3:00','Walk Luna, feed the animals'],
+    ['3:30','Early dinner, with Woody when you can'],
+    ['4:30','DASH DINNER (to 9:00)',1],
+    ['9:00','Home, animals'],
+    ['9:30','GTL: log money, set aside piles',1],
+    ['9:45','Free time, wind down'],
+    ['12:30','Sleep']
+  ],
+  off: [
+    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['7:00','Drive Woody to New Britain and back'],
+    ['7:55','Breakfast'],
+    ['8:30','WORKOUT (20 to 30 min)',1],
+    ['9:00','DCF, Lexi and appeal calls'],
+    ['10:00','Long walk with Luna'],
+    ['11:00','Chores, rest, anything you want'],
+    ['3:00','Feed the animals, walk Luna'],
+    ['6:00','Family dinner with Woody',1],
+    ['9:30','GTL: log the day (Nothing to log keeps the streak)',1],
+    ['10:00','Free time, wind down'],
+    ['12:30','Sleep']
+  ],
+  sun: [
+    ['8:00','Up. Hygiene, feed the animals, breakfast'],
+    ['8:30','WORKOUT (20 to 30 min)',1],
+    ['9:00','Weekly close-out: GTL week, pay Harry, save backup, plan the week',1],
+    ['10:00','Groceries (SNAP), deep-clean litter boxes'],
+    ['11:00','DASH LUNCH (to 2:00)',1],
+    ['2:00','Batch cook with Woody',1],
+    ['4:00','Woody time'],
+    ['5:00','DASH (to 6:30)',1],
+    ['6:30','Dinner, laundry, animals'],
+    ['9:00','GTL: log money, set aside piles',1],
+    ['9:15','Free time'],
+    ['12:00','Sleep (early Monday drive)']
+  ]
+};
+const DAYTYPE = ['sun','off','d100','d100','d150','d150','sat'];   // Sun..Sat
+const DAYTYPE_NAME = {d150:'$150 DAY', sat:'$150 SATURDAY', d100:'$100 DAY', off:'DAY OFF', sun:'SUNDAY RESET'};
+function planFor(dow){
+  const list = PLAN[DAYTYPE[dow]].slice();
+  if(dow===3){ const i = list.findIndex(b=>b[0]==='9:30'); list[i] = ['9:30','WORKOUT (20 to 30 min)',1]; }
+  return list;
+}
+const toMin = t => { let [h,m] = t.split(':').map(Number); if(h<6) h+=24; return h*60+m; };
+let planDow = new Date().getDay();
+function toggleBlock(i){
+  const k = todayKey(); S.checks = S.checks || {};
+  const a = S.checks[k] || []; const j = a.indexOf(i);
+  if(j>=0) a.splice(j,1); else a.push(i);
+  S.checks[k] = a; save(); render();
+}
+function viewPlan(){
+  const now = new Date(), dowToday = now.getDay(), isToday = planDow===dowToday;
+  const list = planFor(planDow);
+  const done = isToday ? ((S.checks||{})[todayKey()]||[]) : [];
+  // times are written 12-hour; walk the list in order so each block lands after the one before it
+  const mins = []; let prev = -1;
+  list.forEach(b => { let [h,mm] = b[0].split(':').map(Number); let v = (h%12)*60+mm; while(v <= prev) v += 720; mins.push(v); prev = v; });
+  let nowIdx = -1;
+  if(isToday){ let m = now.getHours()*60+now.getMinutes(); if(m < mins[0]) m += 1440;
+    mins.forEach((v,i)=>{ if(v<=m) nowIdx=i; }); }
+  const pct = list.length ? Math.round(done.length/list.length*100) : 0;
+  return `
+  <div class="top"><h1>Plan</h1><span class="sub">${isToday?'TODAY':'PREVIEW'} &middot; ${DAYTYPE_NAME[DAYTYPE[planDow]]}</span></div>
+  <div class="chips daychips">${DAYS.map((d,i)=>`<span class="chip ${i===planDow?'on':''}" onclick="planDow=${i};render()">${d}</span>`).join('')}</div>
+  ${isToday?`<div class="card"><div class="row"><span class="mid">${done.length} / ${list.length} DONE</span><span class="muted">${pct}%</span></div>
+    <div class="bar ${pct>=100?'over':''}"><div style="width:${pct}%"></div></div></div>`:''}
+  <div class="card">
+    ${list.map((b,i)=>`<div class="blk ${done.includes(i)?'done':''} ${i===nowIdx?'now':''} ${b[2]?'key':''}" ${isToday?`onclick="toggleBlock(${i})"`:''}>
+      <span class="box">${done.includes(i)?'&#10003;':''}</span><span class="t">${b[0]}</span><span class="what">${esc(b[1])}</span></div>`).join('')}
+  </div>
+  <div class="hint">Tap a block to check it off. Workouts: push-ups, squats, lunges, planks x3, or a walk-jog with Luna.</div>`;
+}
 
 /* ---------- views ---------- */
 function banners(){
@@ -419,10 +591,10 @@ function keepFocus(id){ const el = document.getElementById(id); if(el) el.focus(
 function render(){
   const amt = document.getElementById('inAmt'); const keep = amt ? amt.value : '';
   const calc = computeAll();
-  const views = {today:viewToday, week:viewWeek, history:viewHistory, setup:viewSetup};
+  const views = {today:viewToday, plan:viewPlan, week:viewWeek, history:viewHistory, setup:viewSetup};
   document.getElementById('app').innerHTML = views[tab](calc);
   const amt2 = document.getElementById('inAmt'); if(amt2 && keep && tab==='today') amt2.value = keep;
-  document.getElementById('nav').innerHTML = [['today','Today'],['week','Week'],['history','History'],['setup','Setup']]
+  document.getElementById('nav').innerHTML = [['today','Today'],['plan','Plan'],['week','Week'],['history','Log'],['setup','Setup']]
     .map(([id,l])=>`<button class="${tab===id?'on':''}" onclick="tab='${id}';render();scrollTo(0,0)">${l}</button>`).join('');
 }
 render();
