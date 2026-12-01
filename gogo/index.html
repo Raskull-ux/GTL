@@ -205,6 +205,7 @@ const nice = k => parseKey(k).toLocaleDateString('en-US',{weekday:'short',month:
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),1600); }
+const payMode = () => S.dayTargets.every(t=>!t);
 const firstPile = () => S.piles[0], lastPile = () => S.piles[S.piles.length-1];
 const pileName = id => (S.piles.find(p=>p.id===id)||{name:'(removed pile)'}).name;
 
@@ -285,7 +286,7 @@ function buddyCard(earned, target, streakN){
   let mood, line;
   if(target && earned >= target){ mood='hype'; line='GOAL HIT. STACK IT.'; }
   else if(earned > 0){ mood='rolling'; line = target ? `KEEP ROLLING. ${$(target-earned)} TO THE GOAL.` : 'MONEY IN. LOG IT, PILE IT.'; }
-  else { mood='chill'; line = target ? "NEW DAY. LET'S GET IT." : 'DAY OFF. RECHARGE.'; }
+  else { mood='chill'; line = target ? "NEW DAY. LET'S GET IT." : ((typeof payMode==='function'&&payMode()) ? 'LOG YOUR PAYCHECK WHEN IT HITS.' : 'DAY OFF. RECHARGE.'); }
   if(streakN >= 3) line += ` ${streakN} DAYS STRAIGHT.`;
   return `<div class="card tazcard"><div class="tazbox">${buddySVG(46,mood)}</div><div class="bubble">${line}</div></div>`;
 }
@@ -315,7 +316,7 @@ function viewToday(calc){
   <div class="statusbar"><span>STREAK <b>${streak()}</b></span><span>GOAL <b>${target?Math.round(day.earned/target*100)+'%':'OFF'}</b></span>${S.debt.name?`<span>OWED <b>${$(S.debt.owed).replace('.00','')}</b></span>`:''}<span>${new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span></div>
   ${buddyCard(day.earned,target,streak())}
   <div class="card"><h2>${S.name?esc(S.name)+"'s day":'Today'}</h2>
-    <div class="row"><span class="big">${$(day.earned)}</span><span class="muted">${target?'goal '+$(target):'day off'}</span></div>
+    <div class="row"><span class="big">${$(day.earned)}</span><span class="muted">${target?'goal '+$(target):(payMode()?'paycheck mode':'day off')}</span></div>
     <div class="bar ${day.earned>=target&&target?'over':''}"><div style="width:${pct}%"></div></div></div>
   <div class="card"><h2>Money in</h2>
     <input id="inAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
@@ -380,7 +381,7 @@ function viewSetup(){
   ${first?`<div class="card">${buddySVG(56,'hype')}<p style="margin-top:10px;line-height:1.5">GoGo splits every dollar you make into piles, every night, and keeps your day on a plan. Free. No account. Everything stays on this phone.</p></div>`:''}
   <div class="card"><h2>Your name</h2><input value="${esc(S.name)}" placeholder="First name" onchange="S.name=this.value.trim();save()"></div>
   <div class="card"><h2>Where your money comes from</h2>
-    <input value="${esc(S.sources.join(', '))}" onchange="S.sources=this.value.split(',').map(x=>x.trim()).filter(Boolean);save();render()">
+    <input value="${esc(S.sources.join(', '))}" placeholder="Paycheck, Side hustle" onchange="S.sources=this.value.split(',').map(x=>x.trim()).filter(Boolean);save();render()">
     <div class="hint">Separate with commas.</div></div>
   <div class="card"><h2>Your piles (per day, filled in this order)</h2>
     ${S.piles.map((p,i)=>`<div class="pilerow"><input value="${esc(p.name)}" onchange="S.piles[${i}].name=this.value.trim()||'Pile';save()"><input type="number" inputmode="decimal" value="${p.daily}" onchange="S.piles[${i}].daily=r2(+this.value||0);save();render()"><button class="iconbtn" onclick="if(S.piles.length>1){S.piles.splice(${i},1);save();render()}">×</button></div>`).join('')}
@@ -392,7 +393,7 @@ function viewSetup(){
     <div class="set"><span>How much</span><input type="number" inputmode="decimal" value="${S.debt.owed||''}" onchange="S.debt.owed=r2(+this.value||0);save()"></div></div>
   <div class="card"><h2>Daily goals (soft, no pressure)</h2>
     ${DAYS.map((d,i)=>`<div class="set"><span>${d}</span><input type="number" inputmode="decimal" value="${S.dayTargets[i]}" onchange="S.dayTargets[${i}]=+this.value||0;save()"></div>`).join('')}
-    <div class="hint">0 = day off.</div></div>
+    <div class="hint">0 = day off. Got a regular job? Set every day to 0 and just log each paycheck the day it hits. Your piles still fill every day and catch up on payday.</div></div>
   ${first?`<button class="btn" onclick="S.setupDone=true;save();tab='plan';editPlan=true;render();toast('Now set your daily plan')">Start</button>`:`
   <div class="card"><h2>Backup</h2><button class="btn ghost" onclick="exportData()">Save backup file</button>
     <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('imp').click()">Restore from backup</button>
