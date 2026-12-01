@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GoGo">
+<meta name="theme-color" content="#020d06">
+<title>GoGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b1411; --card:#13201b; --card2:#182822; --line:#24372f;
+    --text:#e8e6df; --muted:#8a9a93; --green:#1D9E75; --green2:#5DCAA5;
+    --red:#e5484d; --amber:#d9932b; --blue:#4c9be8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px}
+  body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 84px)}
+  h1{font-size:22px;font-weight:800;letter-spacing:.5px}
+  h2{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .sub{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .banner{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .b-amber{background:#3a2a10;border:1px solid #6b4a17;color:#f4c27a}
+  .b-green{background:#0f3326;border:1px solid #1d6b50;color:#7fe0b8}
+  .b-blue{background:#10263b;border:1px solid #23507a;color:#9cc8f2}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .big{font-size:34px;font-weight:800}
+  .mid{font-size:20px;font-weight:700}
+  .muted{color:var(--muted)}
+  .red{color:var(--red)} .green{color:var(--green2)} .amber{color:var(--amber)}
+  .bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar>div{height:100%;background:var(--green);border-radius:6px;transition:width .3s}
+  .bar.over>div{background:var(--green2)}
+  input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 12px;font-size:17px;outline:none}
+  input:focus,select:focus{border-color:var(--green)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{padding:8px 12px;border-radius:20px;background:var(--card2);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+  button{font-family:inherit}
+  .btn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:17px;font-weight:700}
+  .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  .btn.small{width:auto;padding:8px 12px;font-size:14px;border-radius:10px}
+  .btn.red{background:#3b1517;color:#ff9b9e;border:1px solid #6b2427}
+  .pile{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+  .pile:first-of-type{border-top:none}
+  .pile .name{font-weight:700}
+  .pile .amt{font-weight:800;text-align:right}
+  .pile .meta{grid-column:1 / 3;font-size:12px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:120px;margin-top:8px}
+  .day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+  .day .col{width:100%;background:var(--card2);border-radius:6px;position:relative;height:90px;overflow:hidden}
+  .day .fill{position:absolute;bottom:0;left:0;right:0;background:var(--green);border-radius:6px}
+  .day .tgt{position:absolute;left:0;right:0;border-top:2px dashed #ffffff55}
+  .day.today span{color:var(--text);font-weight:800}
+  .entry{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+  .entry:first-child{border-top:none}
+  .x{background:none;border:none;color:var(--muted);font-size:20px;padding:0 4px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#0e1915ee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:8px 6px calc(env(safe-area-inset-bottom) + 8px)}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;padding:8px 0}
+  nav button.on{color:var(--green2)}
+  .label{font-size:13px;color:var(--muted);margin:10px 0 6px;font-weight:600}
+  .set{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;margin-bottom:8px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--green);color:#fff;padding:10px 16px;border-radius:20px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:1}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+
+  /* ===== Retro green terminal theme ===== */
+  :root{
+    --bg:#020d06; --card:#03160a; --card2:#052010; --line:#1b6b3a;
+    --text:#62ff96; --muted:#2fa860; --green:#2bd66b; --green2:#9dffbf;
+    --red:#ffc23d; --amber:#ffc23d; --blue:#62ff96;
+  }
+  html,body{font-family:'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace;background:var(--bg)}
+  body{text-shadow:0 0 6px rgba(98,255,150,.35)}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;
+    background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.28) 3px);mix-blend-mode:multiply}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:19;
+    background:radial-gradient(ellipse at center,rgba(98,255,150,.06) 0%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+  h1{font-size:26px;letter-spacing:3px;text-transform:uppercase}
+  h2{color:var(--muted);letter-spacing:2px}
+  .card{border-radius:4px;border:1px solid var(--line);box-shadow:inset 0 0 18px rgba(43,214,107,.06),0 0 10px rgba(43,214,107,.08)}
+  .banner{border-radius:4px;text-transform:uppercase;font-size:13px;letter-spacing:1px}
+  .b-amber{background:#1f1600;border-color:#7a5a10;color:var(--amber)}
+  .b-green,.b-blue{background:#05240f;border-color:var(--line);color:var(--green2)}
+  .big{font-size:36px;letter-spacing:1px}
+  .bar{border-radius:0;border:1px solid var(--line);background:transparent;height:12px}
+  .bar>div{border-radius:0;background:var(--green);box-shadow:0 0 8px var(--green)}
+  input,select{border-radius:2px;background:#010a04;border-color:var(--line);color:var(--text);font-family:inherit;text-shadow:inherit}
+  input::placeholder{color:#1e7a43}
+  input[type=date]{color-scheme:dark}
+  .chip{border-radius:2px;background:transparent;border-color:var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .chip.on{background:var(--green);border-color:var(--green);color:#021a0b;text-shadow:none}
+  .btn{border-radius:2px;background:var(--green);color:#021a0b;text-transform:uppercase;letter-spacing:2px;text-shadow:none;box-shadow:0 0 12px rgba(43,214,107,.35)}
+  .btn:active{background:var(--green2)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none;text-shadow:inherit}
+  .btn.red{background:transparent;color:var(--red);border:1px solid #7a2a1d;box-shadow:none}
+  .pile,.entry{border-top:1px dashed var(--line)}
+  .day .col{border-radius:0;background:transparent;border:1px solid var(--line)}
+  .day .fill{border-radius:0;box-shadow:0 0 8px var(--green)}
+  .day .tgt{border-top:2px dashed var(--amber)}
+  nav{background:#010a04f2;border-top:2px solid var(--line)}
+  nav button{font-family:inherit;text-transform:uppercase;letter-spacing:1.5px;font-size:13px;color:var(--muted);text-shadow:inherit;border-radius:2px;margin:0 2px}
+  nav button.on{color:#021a0b;background:var(--green);text-shadow:none}
+  .toast{border-radius:2px;background:var(--green);color:#021a0b;text-shadow:none;text-transform:uppercase;letter-spacing:1px}
+  .x{color:var(--muted)}
+  /* plan checklist */
+  .daychips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .daychips .chip{padding:8px 0;text-align:center;font-size:12px;letter-spacing:0}
+  .blk{display:grid;grid-template-columns:28px 74px 1fr;gap:8px;align-items:start;padding:11px 0;border-top:1px dashed var(--line)}
+  .blk:first-child{border-top:none}
+  .box{width:22px;height:22px;border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-weight:900;color:#021a0b;margin-top:1px}
+  .blk.done .box{background:var(--green)}
+  .blk.done .what{color:var(--muted);text-decoration:line-through}
+  .blk .t{color:var(--green2);font-size:14px}
+  .blk.now{background:rgba(43,214,107,.08);outline:1px solid var(--line)}
+  .blk.key .what{font-weight:700;color:var(--green2)}
+  .tazcard{display:flex;align-items:center;gap:12px;padding:10px 14px}
+  .tazbox{background:#0b3a20;border:1px solid var(--line);padding:6px;line-height:0;box-shadow:inset 0 0 12px rgba(0,0,0,.5)}
+  .taz{display:block;image-rendering:pixelated}
+  .taz.hype{animation:bob 1.6s steps(2) infinite}
+  .taz.hype rect[fill="#ff2a2a"]{filter:drop-shadow(0 0 .6px #ff2a2a)}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+  .bubble{flex:1;font-size:14px;letter-spacing:1px;color:var(--green2);border:1px dashed var(--line);padding:8px 10px;position:relative}
+</style>
+<style>
+  .pilerow{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin-bottom:6px}
+  .planrow{display:grid;grid-template-columns:84px 1fr 36px;gap:6px;margin-bottom:6px}
+  .iconbtn{background:transparent;border:1px solid var(--line);color:var(--muted);font-family:inherit;font-size:18px;border-radius:2px}
+  .tag{font-size:12px;color:var(--muted);letter-spacing:1px}
+  .credit{text-align:center;font-size:12px;color:var(--muted);margin:18px 0 6px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script>
+/* GoGo: your life, babysat. Free. Everything stays on this phone. */
+const KEY = 'gogo1';
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DEFAULT_PLAN = [
+  ['7:00','Wake up, shower, eat'],['9:00','Work'],['12:30','Lunch'],['1:00','Work'],
+  ['6:00','Dinner'],['8:00','Log your money, set aside your piles',1],['9:00','Free time'],['11:30','Sleep']
+];
+const DEFAULTS = {
+  v:1, setupDone:false, name:'',
+  sources:['DoorDash','Uber Eats','Spark','Instacart','Job','Other'],
+  piles:[
+    {id:'p1',name:'Rent',daily:30},{id:'p2',name:'Gas',daily:15},{id:'p3',name:'Bills',daily:15},
+    {id:'p4',name:'Food',daily:10},{id:'yours',name:'Yours',daily:5}
+  ],
+  bonusFirst:50,
+  debt:{name:'',owed:0},
+  dayTargets:[100,100,100,100,100,100,0],
+  plan:{}, checks:{}, income:[], out:[], off:[], startDate:null
+};
+let S = load(), tab = S.setupDone ? 'today' : 'setup', src = null, planDow = new Date().getDay(), editPlan = false;
+function load(){ try{ const r = localStorage.getItem(KEY); if(r) return Object.assign(structuredClone(DEFAULTS), JSON.parse(r)); }catch(e){} return structuredClone(DEFAULTS); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert('Could not save on this phone.'); } }
+
+const pad = n => String(n).padStart(2,'0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const todayKey = () => keyOf(new Date());
+const addDays = (k,n) => { const d = parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); };
+const weekStart = k => { const d = parseKey(k); d.setDate(d.getDate()-d.getDay()); return keyOf(d); };
+const r2 = x => Math.round(x*100)/100;
+const $ = x => (x<0?'-':'') + '$' + Math.abs(r2(x)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nice = k => parseKey(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),1600); }
+const firstPile = () => S.piles[0], lastPile = () => S.piles[S.piles.length-1];
+const pileName = id => (S.piles.find(p=>p.id===id)||{name:'(removed pile)'}).name;
+
+/* split engine: money fills piles in order; short carries to the next day; extra splits first pile / last pile */
+function firstDay(){ if(S.startDate) return S.startDate; const all=[...S.income.map(e=>e.date),...S.out.map(e=>e.date),...S.off]; return all.length?all.sort()[0]:todayKey(); }
+function computeAll(){
+  const start=firstDay(), today=todayKey(), short={}, byDay={};
+  S.piles.forEach(p=>short[p.id]=0);
+  if(start>today) return {byDay,short};
+  for(let k=start;k<=today;k=addDays(k,1)){
+    let avail=S.income.filter(e=>e.date===k).reduce((a,e)=>a+e.amount,0); const earned=avail, alloc={};
+    S.piles.forEach(p=>{ alloc[p.id]=0; const need=p.daily+short[p.id]; const give=Math.max(0,Math.min(avail,need)); alloc[p.id]+=give; avail-=give; short[p.id]=need-give; });
+    if(S.piles.length){ const f=avail*S.bonusFirst/100; alloc[firstPile().id]+=f; alloc[lastPile().id]+=avail-f; }
+    byDay[k]={earned,alloc,bonus:avail};
+  }
+  return {byDay,short};
+}
+const loggedDay = k => S.income.some(e=>e.date===k)||S.out.some(e=>e.date===k)||S.off.includes(k);
+function streak(){ let k=todayKey(),n=0; if(!loggedDay(k)) k=addDays(k,-1); while(loggedDay(k)){n++;k=addDays(k,-1);} return n; }
+const spentFrom = (pile,from='0000',to='9999') => S.out.filter(e=>e.pile===pile&&e.date>=from&&e.date<=to).reduce((a,e)=>a+e.amount,0);
+function onHand(calc,pile){ let t=0; Object.values(calc.byDay).forEach(d=>t+=d.alloc[pile]||0); return t-spentFrom(pile); }
+
+function addIncome(){
+  const amt=parseFloat(document.getElementById('inAmt').value); if(!(amt>0)) return toast('Enter an amount');
+  S.income.push({id:uid(),date:document.getElementById('inDate').value||todayKey(),amount:r2(amt),source:src||S.sources[0]||'Other'});
+  document.getElementById('inAmt').value=''; save(); toast('+'+$(amt)+' logged'); render();
+}
+function addOut(){
+  const amt=parseFloat(document.getElementById('outAmt').value); if(!(amt>0)) return toast('Enter an amount');
+  const debtBox=document.getElementById('outDebt'); const isDebt=debtBox&&debtBox.checked;
+  S.out.push({id:uid(),date:document.getElementById('outDate').value||todayKey(),amount:r2(amt),pile:document.getElementById('outPile').value,note:document.getElementById('outNote').value.trim(),debt:isDebt});
+  if(isDebt) S.debt.owed=r2(S.debt.owed-amt);
+  save(); toast($(amt)+' logged'); render();
+}
+function delEntry(kind,id){ if(!confirm('Delete this entry?')) return; const i=S[kind].findIndex(e=>e.id===id); if(i<0) return; const e=S[kind][i]; if(kind==='out'&&e.debt) S.debt.owed=r2(S.debt.owed+e.amount); S[kind].splice(i,1); save(); render(); }
+function dayOff(){ const k=todayKey(); if(!S.off.includes(k)) S.off.push(k); save(); toast('Logged. Streak kept.'); render(); }
+
+/* plan */
+function planOf(dow){ return S.plan[dow] || DEFAULT_PLAN; }
+function toggleBlock(i){ const k=todayKey(); const a=S.checks[k]||[]; const j=a.indexOf(i); if(j>=0)a.splice(j,1); else a.push(i); S.checks[k]=a; save(); render(); }
+function planEdit(dow,i,field,val){ const p=planOf(dow).map(b=>b.slice()); p[i][field]=val; S.plan[dow]=p; save(); }
+function planAdd(dow){ const p=planOf(dow).map(b=>b.slice()); p.push(['12:00','New block']); S.plan[dow]=p; save(); render(); }
+function planDel(dow,i){ const p=planOf(dow).map(b=>b.slice()); p.splice(i,1); S.plan[dow]=p; save(); render(); }
+function planCopy(dow){ if(!confirm('Copy '+DAYS[dow]+' to every other day?')) return; for(let d=0;d<7;d++) S.plan[d]=planOf(dow).map(b=>b.slice()); save(); toast('Copied'); render(); }
+function minutesList(list){ const out=[]; let prev=-1; list.forEach(b=>{ const [h,m]=String(b[0]).split(':').map(Number); let v=((h||0)%12)*60+(m||0); while(v<=prev) v+=720; out.push(v); prev=v; }); return out; }
+
+/* ---------- Tazmanian Trader buddy (original pixel art) ---------- */
+const TAZ_ROWS = [
+  "................",
+  ".....KKKKKK.....",
+  "....KKKKKKKK....",
+  "...KKKKKKKKKK...",
+  "..PKBBBBBBBBBBBB",
+  "..PFFFFFFFFFFP..",
+  "..FFEEFFFFEEFF..",
+  "..FFEEFFFFEEFF..",
+  "..FFFFFFFFFFFF..",
+  "...FFFSSSSFFF...",
+  "...FFSWMWMSFF...",
+  "....FFFFFFFF....",
+  "....GGGGGGGG....",
+  ".....G....G.....",
+  "......GOOG......",
+  ".......OO......."
+];
+const TAZ_COL = {K:'#151515',B:'#262626',P:'#c46a6a',F:'#3b2a22',E:'#ff2a2a',S:'#6b4a3a',W:'#f4f0e6',M:'#160806',G:'#f0c040',O:'#c9961a'};
+function tazSVG(size, mood){
+  let r = '';
+  TAZ_ROWS.forEach((row,y)=>[...row].forEach((c,x)=>{
+    if(c==='.') return;
+    let col = TAZ_COL[c];
+    if(c==='E' && mood==='chill' && y===6) col = TAZ_COL.F;   // half-closed eyes when chilling
+    r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`;
+  }));
+  return `<svg class="taz ${mood}" viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges">${r}</svg>`;
+}
+function tazCard(earned, target, streakN){
+  let mood = 'hype', line;
+  if(target && earned >= target) line = 'GOAL HIT. STACK IT.';
+  else if(earned > 0) line = target ? `KEEP ROLLING. ${$(target-earned)} TO THE GOAL.` : 'MONEY IN. LOG IT, PILE IT.';
+  else { mood = 'chill'; line = target ? "NEW DAY. LET'S GET IT." : 'DAY OFF. RECHARGE.'; }
+  if(streakN >= 3) line += ` ${streakN} DAYS STRAIGHT.`;
+  return `<div class="card tazcard"><div class="tazbox">${tazSVG(64,mood)}</div><div class="bubble">${line}</div></div>`;
+}
+
+
+/* views */
+function viewToday(calc){
+  const k=todayKey(), dow=new Date().getDay(), target=S.dayTargets[dow];
+  const day=calc.byDay[k]||{earned:0,alloc:{},bonus:0};
+  const pct=target?Math.min(100,day.earned/target*100):(day.earned>0?100:0);
+  const inToday=S.income.filter(e=>e.date===k);
+  const s0 = src||S.sources[0];
+  return `
+  <div class="top"><h1>GoGo</h1><span class="sub">${nice(k)} · 🔥 ${streak()}</span></div>
+  ${tazCard(day.earned,target,streak())}
+  <div class="card"><h2>${S.name?esc(S.name)+"'s day":'Today'}</h2>
+    <div class="row"><span class="big">${$(day.earned)}</span><span class="muted">${target?'goal '+$(target):'day off'}</span></div>
+    <div class="bar ${day.earned>=target&&target?'over':''}"><div style="width:${pct}%"></div></div></div>
+  <div class="card"><h2>Money in</h2>
+    <input id="inAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
+    <div class="chips">${S.sources.map(x=>`<span class="chip ${x===s0?'on':''}" onclick="src='${esc(x).replace(/'/g,"\\'")}';render()">${esc(x)}</span>`).join('')}</div>
+    <div class="grid2"><input id="inDate" type="date" value="${k}"><button class="btn" onclick="addIncome()">Add</button></div>
+    ${inToday.length?`<div class="hint">Today: ${inToday.map(e=>esc(e.source)+' '+$(e.amount)).join(' · ')}</div>`:''}</div>
+  <div class="card"><h2>Tonight's split</h2>
+    ${S.piles.map(p=>{ const sh=calc.short[p.id]; return `<div class="pile"><span class="name">${esc(p.name)}</span><span class="amt">${$(day.alloc[p.id]||0)}</span>${sh>0.005?`<span class="meta">Still filling ${$(sh)}, tomorrow's money tops it up</span>`:''}</div>`; }).join('')}
+    ${day.bonus>0.005?`<div class="hint">Extra over your daily needs: ${$(day.bonus)}. ${S.bonusFirst}% to ${esc(firstPile().name)}, the rest to ${esc(lastPile().name)}.</div>`:''}</div>
+  ${S.debt.name?`<div class="card"><h2>What you owe ${esc(S.debt.name)}</h2><div class="row"><span class="big amber">${$(S.debt.owed)}</span></div><div class="hint">Check "debt payment" when you log a payment and this goes down.</div></div>`:''}
+  <div class="card"><h2>Money out</h2>
+    <div class="grid2"><input id="outAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
+    <select id="outPile">${S.piles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="grid2" style="margin-top:8px"><input id="outNote" placeholder="What for (optional)"><input id="outDate" type="date" value="${k}"></div>
+    ${S.debt.name?`<label class="row" style="justify-content:flex-start;gap:10px;margin-top:10px"><input id="outDebt" type="checkbox" style="width:auto"> Debt payment to ${esc(S.debt.name)}</label>`:''}
+    <button class="btn" style="margin-top:8px" onclick="addOut()">Log it</button></div>
+  ${!loggedDay(k)?`<button class="btn ghost" onclick="dayOff()">Nothing to log today (keep streak)</button>`:''}`;
+}
+function viewPlan(){
+  const now=new Date(), isToday=planDow===now.getDay(), list=planOf(planDow);
+  const done=isToday?(S.checks[todayKey()]||[]):[];
+  if(editPlan) return `
+  <div class="top"><h1>Edit plan</h1><button class="btn small ghost" onclick="editPlan=false;render()">Done</button></div>
+  <div class="chips daychips">${DAYS.map((d,i)=>`<span class="chip ${i===planDow?'on':''}" onclick="planDow=${i};render()">${d}</span>`).join('')}</div>
+  <div class="card">${list.map((b,i)=>`<div class="planrow"><input value="${esc(b[0])}" placeholder="7:00" onchange="planEdit(${planDow},${i},0,this.value)"><input value="${esc(b[1])}" onchange="planEdit(${planDow},${i},1,this.value)"><button class="iconbtn" onclick="planDel(${planDow},${i})">×</button></div>`).join('')}
+    <button class="btn ghost" onclick="planAdd(${planDow})">+ Add a block</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="planCopy(${planDow})">Copy ${DAYS[planDow]} to every day</button></div>
+  <div class="hint">Times in order, like 7:00, 9:30, 1:00, 6:00. The app figures out AM and PM from the order.</div>`;
+  const mins=minutesList(list); let nowIdx=-1;
+  if(isToday){ let m=now.getHours()*60+now.getMinutes(); if(m<mins[0]) m+=1440; mins.forEach((v,i)=>{ if(v<=m) nowIdx=i; }); }
+  const pct=list.length?Math.round(done.length/list.length*100):0;
+  return `
+  <div class="top"><h1>Plan</h1><button class="btn small ghost" onclick="editPlan=true;render()">Edit</button></div>
+  <div class="chips daychips">${DAYS.map((d,i)=>`<span class="chip ${i===planDow?'on':''}" onclick="planDow=${i};render()">${d}</span>`).join('')}</div>
+  ${isToday?`<div class="card"><div class="row"><span class="mid">${done.length} / ${list.length} DONE</span><span class="muted">${pct}%</span></div><div class="bar ${pct>=100?'over':''}"><div style="width:${pct}%"></div></div></div>`:''}
+  <div class="card">${list.map((b,i)=>`<div class="blk ${done.includes(i)?'done':''} ${i===nowIdx?'now':''} ${b[2]?'key':''}" ${isToday?`onclick="toggleBlock(${i})"`:''}><span class="box">${done.includes(i)?'&#10003;':''}</span><span class="t">${esc(b[0])}</span><span class="what">${esc(b[1])}</span></div>`).join('')}</div>
+  <div class="hint">Tap a block to check it off. Tap Edit to make the plan yours.</div>`;
+}
+function viewWeek(calc){
+  const k=todayKey(), ws=weekStart(k), we=addDays(ws,6); let earned=0,target=0; const alloc={}; S.piles.forEach(p=>alloc[p.id]=0); const cols=[];
+  const max=1.12*Math.max(1,...S.dayTargets,...Array.from({length:7},(_,i)=>(calc.byDay[addDays(ws,i)]||{earned:0}).earned));
+  for(let i=0;i<7;i++){ const d=addDays(ws,i), day=calc.byDay[d], e=day?day.earned:0; earned+=e; target+=S.dayTargets[i]; if(day) S.piles.forEach(p=>alloc[p.id]+=day.alloc[p.id]||0);
+    cols.push(`<div class="day ${d===k?'today':''}"><div class="col"><div class="fill" style="height:${e/max*100}%"></div>${S.dayTargets[i]?`<div class="tgt" style="bottom:${S.dayTargets[i]/max*100}%"></div>`:''}</div><span>${DAYS[i]}</span><span>${e?Math.round(e):''}</span></div>`); }
+  return `<div class="top"><h1>This week</h1><span class="sub">${nice(ws)} to ${nice(we)}</span></div>
+  <div class="card"><div class="row"><span class="big">${$(earned)}</span><span class="muted">goal ${$(target)}</span></div>
+  <div class="bar ${earned>=target?'over':''}"><div style="width:${target?Math.min(100,earned/target*100):0}%"></div></div><div class="days">${cols.join('')}</div><div class="hint">Dashed line = that day's goal.</div></div>
+  <div class="card"><h2>Set aside this week</h2>${S.piles.map(p=>`<div class="pile"><span class="name">${esc(p.name)}</span><span class="amt">${$(alloc[p.id])}</span><span class="meta">Spent this week ${$(spentFrom(p.id,ws,we))} · On hand ${$(onHand(calc,p.id))}</span></div>`).join('')}</div>`;
+}
+function viewLog(){
+  const days={}; S.income.forEach(e=>(days[e.date]=days[e.date]||{in:[],out:[]}).in.push(e)); S.out.forEach(e=>(days[e.date]=days[e.date]||{in:[],out:[]}).out.push(e));
+  const keys=Object.keys(days).sort().reverse();
+  if(!keys.length) return `<div class="top"><h1>Log</h1></div><div class="card muted">Nothing logged yet. Everything you log shows up here.</div>`;
+  return `<div class="top"><h1>Log</h1><span class="sub">${keys.length} days</span></div>`+keys.map(k=>{ const d=days[k];
+    return `<div class="card"><div class="row" style="margin-bottom:6px"><b>${nice(k)}</b><span class="green">+${$(d.in.reduce((a,e)=>a+e.amount,0))}</span></div>
+    ${d.in.map(e=>`<div class="entry"><span>+ ${$(e.amount)} <span class="muted">${esc(e.source)}</span></span><button class="x" onclick="delEntry('income','${e.id}')">×</button></div>`).join('')}
+    ${d.out.map(e=>`<div class="entry"><span>- ${$(e.amount)} <span class="muted">${esc(pileName(e.pile))}${e.debt?' · debt':''}${e.note?' · '+esc(e.note):''}</span></span><button class="x" onclick="delEntry('out','${e.id}')">×</button></div>`).join('')}</div>`; }).join('');
+}
+function viewSetup(){
+  const first=!S.setupDone, sum=S.piles.reduce((a,p)=>a+(+p.daily||0),0);
+  return `
+  <div class="top"><h1>${first?'Welcome':'Setup'}</h1></div>
+  ${first?`<div class="card">${tazSVG(56,'hype')}<p style="margin-top:10px;line-height:1.5">GoGo splits every dollar you make into piles, every night, and keeps your day on a plan. Free. No account. Everything stays on this phone.</p></div>`:''}
+  <div class="card"><h2>Your name</h2><input value="${esc(S.name)}" placeholder="First name" onchange="S.name=this.value.trim();save()"></div>
+  <div class="card"><h2>Where your money comes from</h2>
+    <input value="${esc(S.sources.join(', '))}" onchange="S.sources=this.value.split(',').map(x=>x.trim()).filter(Boolean);save();render()">
+    <div class="hint">Separate with commas.</div></div>
+  <div class="card"><h2>Your piles (per day, filled in this order)</h2>
+    ${S.piles.map((p,i)=>`<div class="pilerow"><input value="${esc(p.name)}" onchange="S.piles[${i}].name=this.value.trim()||'Pile';save()"><input type="number" inputmode="decimal" value="${p.daily}" onchange="S.piles[${i}].daily=r2(+this.value||0);save();render()"><button class="iconbtn" onclick="if(S.piles.length>1){S.piles.splice(${i},1);save();render()}">×</button></div>`).join('')}
+    <button class="btn ghost" onclick="S.piles.splice(S.piles.length-1,0,{id:uid(),name:'New pile',daily:5});save();render()">+ Add a pile</button>
+    <div class="hint">Most important first (rent, debt). The last pile is your spending money and gets the extra. Needed per day: ${$(sum)} (${$(sum*7)} a week).</div>
+    <div class="set" style="margin-top:10px"><span>Extra to the first pile %</span><input type="number" inputmode="numeric" value="${S.bonusFirst}" onchange="S.bonusFirst=Math.max(0,Math.min(100,+this.value||0));save()"></div></div>
+  <div class="card"><h2>Someone you owe (optional)</h2>
+    <div class="set"><span>Who</span><input value="${esc(S.debt.name)}" placeholder="Landlord, a friend..." onchange="S.debt.name=this.value.trim();save()"></div>
+    <div class="set"><span>How much</span><input type="number" inputmode="decimal" value="${S.debt.owed||''}" onchange="S.debt.owed=r2(+this.value||0);save()"></div></div>
+  <div class="card"><h2>Daily goals (soft, no pressure)</h2>
+    ${DAYS.map((d,i)=>`<div class="set"><span>${d}</span><input type="number" inputmode="decimal" value="${S.dayTargets[i]}" onchange="S.dayTargets[${i}]=+this.value||0;save()"></div>`).join('')}
+    <div class="hint">0 = day off.</div></div>
+  ${first?`<button class="btn" onclick="S.setupDone=true;save();tab='plan';editPlan=true;render();toast('Now set your daily plan')">Start</button>`:`
+  <div class="card"><h2>Backup</h2><button class="btn ghost" onclick="exportData()">Save backup file</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('imp').click()">Restore from backup</button>
+    <input id="imp" type="file" accept="application/json" style="display:none" onchange="importData(this)"><div class="hint">Save a backup every Sunday.</div></div>
+  <div class="card"><h2>Start fresh</h2><button class="btn red" onclick="if(confirm('Count splits from today only? Nothing is deleted.')){S.startDate=todayKey();save();render()}">Count splits from today</button></div>`}
+  <div class="credit">GoGo · your life, babysat · made by @tazmaniantrader</div>`;
+}
+function exportData(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'})); a.download='gogo-backup-'+todayKey()+'.json'; a.click(); }
+function importData(input){ const f=input.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.piles) throw 0; if(confirm('Replace everything with this backup?')){ S=Object.assign(structuredClone(DEFAULTS),d); save(); render(); } }catch(e){ alert('That file is not a GoGo backup.'); } }; r.readAsText(f); }
+
+function render(){
+  const calc=computeAll();
+  const views={today:viewToday,plan:viewPlan,week:viewWeek,history:viewLog,setup:viewSetup};
+  document.getElementById('app').innerHTML=views[tab](calc);
+  document.getElementById('nav').style.display = S.setupDone ? 'flex' : 'none';
+  document.getElementById('nav').innerHTML=[['today','Today'],['plan','Plan'],['week','Week'],['history','Log'],['setup','Setup']]
+    .map(([id,l])=>`<button class="${tab===id?'on':''}" onclick="tab='${id}';editPlan=false;render();scrollTo(0,0)">${l}</button>`).join('');
+}
+render();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) render(); });
+</script>
+</body>
+</html>
