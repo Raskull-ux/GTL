@@ -276,23 +276,23 @@ const pileName = id => (S.piles.find(p=>p.id===id)||{name:id}).name;
 /* ---------- daily plan (schedule checklist) ---------- */
 const PLAN = {
   d150: [
-    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
-    ['7:00','Drive Woody to New Britain and back'],
-    ['7:55','Breakfast'],
-    ['8:30','Walk Luna'],
+    ['6:00','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['6:40','Drive Woody to school (starts 7:20)',1],
+    ['7:35','Breakfast'],
+    ['8:00','Walk Luna'],
     ['9:00','Calls and emails'],
     ['9:30','1 hour of project time, then stop'],
     ['10:30','Pack food and water for the car'],
-    ['11:00','DASH LUNCH (to 2:00)',1],
-    ['2:00','Eat packed lunch, rest'],
-    ['3:00','Walk Luna, feed the animals'],
-    ['3:30','Woody time or downtime'],
+    ['11:00','DASH LUNCH, end near New Britain (to 2:05)',1],
+    ['2:15','Pick up Woody',1],
+    ['2:45','Home. Eat, rest'],
+    ['3:30','Walk Luna, feed the animals'],
     ['4:30','DASH DINNER (to 8:30)',1],
     ['8:30','Home: dinner, animals'],
     ['9:15','GTL: log money, set aside piles',1],
     ['9:30','Free time. Woody first if she is around'],
-    ['11:30','Wind down. Screens off by midnight'],
-    ['12:30','Sleep']
+    ['11:30','Wind down. Screens off'],
+    ['12:00','Sleep']
   ],
   sat: [
     ['8:00','Up. Hygiene, feed the animals, breakfast'],
@@ -307,36 +307,38 @@ const PLAN = {
     ['1:00','Sleep']
   ],
   d100: [
-    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
-    ['7:00','Drive Woody to New Britain and back'],
-    ['7:55','Breakfast'],
-    ['8:30','Walk Luna'],
+    ['6:00','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['6:40','Drive Woody to school (starts 7:20)',1],
+    ['7:35','Breakfast'],
+    ['8:00','Walk Luna'],
     ['9:00','Calls and emails'],
     ['9:30','Free time'],
     ['10:00','Project time or errands (2 hours max)'],
     ['12:00','Lunch at home'],
-    ['1:00','Free time, nap, or pick up Woody'],
-    ['3:00','Walk Luna, feed the animals'],
-    ['3:30','Early dinner, with Woody when you can'],
+    ['12:45','Free time or nap'],
+    ['1:45','Leave to pick up Woody (out 2:15)',1],
+    ['2:45','Home. Walk Luna, feed the animals'],
+    ['3:30','Early dinner, with Woody'],
     ['4:30','DASH DINNER (to 9:00)',1],
     ['9:00','Home, animals'],
     ['9:30','GTL: log money, set aside piles',1],
     ['9:45','Free time, wind down'],
-    ['12:30','Sleep']
+    ['12:00','Sleep']
   ],
   off: [
-    ['6:30','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
-    ['7:00','Drive Woody to New Britain and back'],
-    ['7:55','Breakfast'],
-    ['8:30','WORKOUT (20 to 30 min)',1],
+    ['6:00','Up. Shower, teeth. Feed Luna and the cats, scoop litter'],
+    ['6:40','Drive Woody to school (starts 7:20)',1],
+    ['7:35','Breakfast'],
+    ['8:00','WORKOUT (20 to 30 min)',1],
     ['9:00','DCF, Lexi and appeal calls'],
     ['10:00','Long walk with Luna'],
     ['11:00','Chores, rest, anything you want'],
+    ['1:45','Leave to pick up Woody (out 2:15)',1],
     ['3:00','Feed the animals, walk Luna'],
     ['6:00','Family dinner with Woody',1],
     ['9:30','GTL: log the day (Nothing to log keeps the streak)',1],
     ['10:00','Free time, wind down'],
-    ['12:30','Sleep']
+    ['12:00','Sleep']
   ],
   sun: [
     ['8:00','Up. Hygiene, feed the animals, breakfast'],
@@ -350,7 +352,7 @@ const PLAN = {
     ['6:30','Dinner, laundry, animals'],
     ['9:00','GTL: log money, set aside piles',1],
     ['9:15','Free time'],
-    ['12:00','Sleep (early Monday drive)']
+    ['11:30','Sleep (6:00 school run Monday)']
   ]
 };
 const DAYTYPE = ['sun','off','d100','d100','d150','d150','sat'];   // Sun..Sat
