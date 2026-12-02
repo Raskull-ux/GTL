@@ -167,7 +167,7 @@
 /* GTL: money piles. Every dollar in gets split into piles in order, every night. */
 const KEY = 'gtl3';
 const APRIL4 = '2027-04-04';
-const SOURCES = ['DoorDash','Spark','Uber Eats','DTA','Other'];
+const SOURCES = ['DoorDash','Spark','Uber Eats','DTA','Trading','Other'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const DEFAULTS = {
@@ -188,6 +188,7 @@ const DEFAULTS = {
   promise: {amount:300, due:'2026-11-22', start:'2026-11-22'},
   startDate: null,                      // splits are counted from this day (first log if null)
   income: [], out: [], off: [], checks: {},
+  tradeBal: [],
   tags: ['Harry','Gas','Food','Weed','Trading','Bills','Pets','Woody','Other']
 };
 
@@ -215,6 +216,7 @@ const HARRY_LEDGER = [
   S.sync.harry20261201 = true;
   save();
 })();
+(function syncTrade(){ if(!S.tradeBal){ S.tradeBal=[]; save(); } })();
 (function syncTags(){ if(!S.tags) { S.tags=['Harry','Gas','Food','Weed','Trading','Bills','Pets','Woody','Other']; save(); } })();
 (function syncDecTargets(){
   if(S.sync.dec200) return;
@@ -519,7 +521,7 @@ function buddyCard(earned, target, streakN){
 
 
 /* ---------- boot screen + status bar ---------- */
-const BUILD_ID = 'BUILD 8 · DEC 2';
+const BUILD_ID = 'BUILD 9 · DEC 2';
 function boot(lines){
   try{ if(sessionStorage.getItem('booted')) return; sessionStorage.setItem('booted','1'); }catch(e){}
   const el = document.createElement('div'); el.id='boot'; document.body.appendChild(el);
@@ -658,9 +660,36 @@ function viewWeek(calc){
   <div class="card"><h2>Your piles this week</h2>${rows}
     <div class="hint">Set aside = what your logged earnings put in that pile this week. If you haven't logged earnings yet, it shows $0.</div></div>
   ${tagRows?`<div class="card"><h2>Where money went this week</h2>${tagRows}</div>`:''}
+  ${tradeCard()}
   <div class="card"><div class="row"><span class="mid">Paid Harry this week</span><span class="mid green">${$(paidHarry)}</span></div></div>`;
 }
 
+function tradeStats(from='0000-00-00'){
+  const put = S.out.filter(e=>String(e.tag).toLowerCase()==='trading' && e.date>=from).reduce((a,e)=>a+e.amount,0);
+  const took = S.income.filter(e=>e.source==='Trading' && e.date>=from).reduce((a,e)=>a+e.amount,0);
+  return {put, took};
+}
+function saveTradeBal(){
+  const v = parseFloat(document.getElementById('tbAmt').value); if(isNaN(v) || v<0) return toast('Enter the balance');
+  S.tradeBal.push({date: logDay(), bal: r2(v)}); save(); toast('Balance saved'); render();
+}
+function tradeCard(){
+  const all = tradeStats(), mStart = todayKey().slice(0,8)+'01', mon = tradeStats(mStart);
+  const last = S.tradeBal.length ? S.tradeBal[S.tradeBal.length-1] : null, now = last ? last.bal : 0;
+  if(!all.put && !all.took && !last) return `<div class="card"><h2>Trading</h2><div class="hint">Log money you put into Robinhood as Money out → Trading. Log money you pull out as Money in → Trading. Then save your balance here.</div>
+    <div class="grid2" style="margin-top:8px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save</button></div></div>`;
+  const net = r2(all.took + now - all.put);
+  const balAtMonthStart = (S.tradeBal.filter(b=>b.date<mStart).slice(-1)[0]||{bal:0}).bal;
+  const netM = r2(mon.took + now - mon.put - balAtMonthStart);
+  const line = n => n>=0 ? `<span class="green">up ${$(n)}</span>` : `<span class="amber">down ${$(-n)}</span>`;
+  return `<div class="card"><h2>Trading</h2>
+    <div class="row"><span class="mid">All time</span><span class="mid">${line(net)}</span></div>
+    <div class="hint">Put in ${$(all.put)} · Took out ${$(all.took)} · In the account now ${$(now)}${last?' (as of '+nice(last.date)+')':''}</div>
+    <div class="row" style="margin-top:10px"><span>This month</span><span>${line(netM)}</span></div>
+    <div class="hint">Put in ${$(mon.put)} · Took out ${$(mon.took)}</div>
+    <div class="grid2" style="margin-top:10px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save balance</button></div>
+    <div class="hint">Up/down = what you took out + what's in the account − what you put in. Update the balance whenever you check the app.</div></div>`;
+}
 function editForm(kind,e){
   return `<div class="card" style="margin:8px 0;border-color:var(--green2)">
     <div class="grid2"><input id="edAmt" type="number" inputmode="decimal" value="${e.amount}"><input id="edDate" type="date" value="${e.date}"></div>
