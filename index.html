@@ -10,6 +10,8 @@
 <title>GTL</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script>/* offline: keeps a copy on the phone so GTL opens with no signal. Your data was already on the phone. */
+if('serviceWorker' in navigator && location.protocol==='https:') addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <style>
   :root{
     --bg:#0b1411; --card:#13201b; --card2:#182822; --line:#24372f;
