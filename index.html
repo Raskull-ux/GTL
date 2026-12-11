@@ -44,7 +44,7 @@
   button{font-family:inherit}
   .btn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:17px;font-weight:700}
   .btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
-  .btn.small{width:auto;padding:8px 12px;font-size:14px;border-radius:10px}
+  .btn.small{width:auto;min-height:44px;padding:8px 12px;font-size:14px;border-radius:10px}
   .btn.red{background:#3b1517;color:#ff9b9e;border:1px solid #6b2427}
   .pile{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
   .pile:first-of-type{border-top:none}
@@ -560,9 +560,9 @@ function banners(){
   const now = parseKey(todayKey()), d = now.getDate(), month = keyOf(now).slice(0,7);
   let h = '';
   if(d===4 || d===19) h += `<div class="banner b-blue">DTA day. Log it as DTA: it goes to Harry first.</div>`;
-  if(d>=1 && d<=9 && !S.rentAdded.includes(month)){
+  if(!S.rentAdded.includes(month)){   // stays up after the 9th until this month's rent is added, so a month can't be missed
     const m = now.toLocaleDateString('en-US',{month:'long'});
-    h += `<div class="banner b-amber"><span>${m} rent ${$(S.rent)} is due by the 9th.</span><button class="btn small ghost" onclick="addRent('${month}')">Add to owed</button></div>`;
+    h += `<div class="banner b-amber"><span>${m} rent ${$(S.rent)} ${d<=9?'is due by the 9th.':'was due on the 9th and isn\'t in what you owe yet.'}</span><button class="btn small ghost" onclick="addRent('${month}')">Add to owed</button></div>`;
   }
   const left = daysBetween(todayKey(), APRIL4);
   if(left > 0 && left <= 150) h += `<div class="banner b-green"><span>${left} days to April 4</span><span class="muted" style="font-weight:500">Woody turns 18</span></div>`;
@@ -756,6 +756,9 @@ function viewHistory(){
   }).join('');
 }
 
+// Setup totals update in place: a full redraw while typing would swallow the tap on the next box
+function setupSums(){ const sum=S.piles.reduce((a,p)=>a+p.daily,0), a=document.getElementById('pileSum'), b=document.getElementById('weekSum');
+  if(a) a.textContent=`Total needed per day: ${$(sum)} (${$(sum*7)} a week).`; if(b) b.textContent=`Week: ${$(S.dayTargets.reduce((x,y)=>x+y,0))}`; }
 function viewSetup(){
   const sum = S.piles.reduce((a,p)=>a+p.daily,0);
   return `
@@ -768,27 +771,27 @@ function viewSetup(){
   </div>
   <div class="card">
     <h2>Spending tags</h2>
-    <input value="${esc((S.tags||[]).join(', '))}" onchange="S.tags=this.value.split(',').map(x=>x.trim()).filter(Boolean);save();render()">
+    <input value="${esc((S.tags||[]).join(', '))}" onchange="S.tags=this.value.split(',').map(x=>x.trim()).filter(Boolean);save()">
     <div class="hint">Separate with commas. Picking a tag picks its pile: Harry, Gas, Bills, Pets and Weed go to their own pile; anything else comes out of Yours.</div>
   </div>
   <div class="card">
     <h2>Promise to Harry</h2>
     <div class="set"><span>Amount</span><input type="number" inputmode="decimal" value="${S.promise?S.promise.amount:0}" onchange="S.promise=S.promise||{};S.promise.amount=r2(+this.value||0);save()"></div>
-    <div class="set"><span>Counting from</span><input type="date" value="${S.promise?S.promise.start:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.start=this.value;save()"></div>
-    <div class="set"><span>Due by</span><input type="date" value="${S.promise?S.promise.due:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.due=this.value;save()"></div>
+    <div class="set"><span>Counting from</span><input type="date" value="${S.promise?S.promise.start:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.start=this.value||todayKey();save()"></div>
+    <div class="set"><span>Due by</span><input type="date" value="${S.promise?S.promise.due:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.due=this.value||todayKey();save()"></div>
     <div class="hint">Set the amount to 0 to hide it.</div>
   </div>
   <div class="card">
     <h2>Piles (per day, filled in this order)</h2>
-    ${S.piles.map((p,i)=>`<div class="set"><span>${i+1}. ${esc(p.name)}</span><input type="number" inputmode="decimal" step="0.5" value="${p.daily}" onchange="S.piles[${i}].daily=r2(+this.value||0);save();render()"></div>`).join('')}
-    <div class="hint">Total needed per day: ${$(sum)} (${$(sum*7)} a week).</div>
-    <div class="set" style="margin-top:10px"><span>Bonus to Harry %</span><input type="number" inputmode="numeric" value="${S.bonusHarry}" onchange="S.bonusHarry=Math.max(0,Math.min(100,+this.value||0));save();render()"></div>
+    ${S.piles.map((p,i)=>`<div class="set"><span>${i+1}. ${esc(p.name)}</span><input type="number" inputmode="decimal" step="0.5" value="${p.daily}" onchange="S.piles[${i}].daily=Math.max(0,r2(+this.value||0));save();setupSums()"></div>`).join('')}
+    <div class="hint" id="pileSum" aria-live="polite">Total needed per day: ${$(sum)} (${$(sum*7)} a week).</div>
+    <div class="set" style="margin-top:10px"><span>Bonus to Harry %</span><input type="number" inputmode="numeric" value="${S.bonusHarry}" onchange="S.bonusHarry=Math.max(0,Math.min(100,+this.value||0));save()"></div>
     <div class="hint">Money above the daily needs: this % goes to Harry, the rest to Yours.</div>
   </div>
   <div class="card">
     <h2>Earning targets</h2>
-    ${DAYS.map((d,i)=>`<div class="set"><span>${d}</span><input type="number" inputmode="decimal" value="${S.dayTargets[i]}" onchange="S.dayTargets[${i}]=+this.value||0;save()"></div>`).join('')}
-    <div class="hint">Week: ${$(S.dayTargets.reduce((a,b)=>a+b,0))}</div>
+    ${DAYS.map((d,i)=>`<div class="set"><span>${d}</span><input type="number" inputmode="decimal" value="${S.dayTargets[i]}" onchange="S.dayTargets[${i}]=Math.max(0,+this.value||0);save();setupSums()"></div>`).join('')}
+    <div class="hint" id="weekSum" aria-live="polite">Week: ${$(S.dayTargets.reduce((a,b)=>a+b,0))}</div>
   </div>
   <div class="card">
     <h2>Backup</h2>
