@@ -66,7 +66,7 @@
   nav button.on{color:var(--green2)}
   .label{font-size:13px;color:var(--muted);margin:10px 0 6px;font-weight:600}
   .set{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;margin-bottom:8px}
-  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--green);color:#fff;padding:10px 16px;border-radius:20px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--green);color:#fff;padding:10px 16px;border-radius:20px;font-weight:700;width:max-content;max-width:calc(100vw - 28px);text-align:center;line-height:1.35;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.on{opacity:1}
   .undo{margin-left:12px;background:#021a0b;color:var(--green2);border:1px solid var(--green2);padding:4px 10px;font-family:inherit;font-weight:700;font-size:13px;letter-spacing:1px}
   .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
@@ -156,13 +156,14 @@
     text-shadow:0 0 6px rgba(98,255,150,.5);transition:opacity .35s}
   #boot.off{opacity:0;pointer-events:none}
   #boot .ok{color:var(--green)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sweep{display:none}}
 </style>
 </head>
 <body>
-<div class="sweep"></div>
+<div class="sweep" aria-hidden="true"></div>
 <div id="app"></div>
-<nav id="nav"></nav>
-<div class="toast" id="toast"></div>
+<nav id="nav" aria-label="GTL"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* GTL: money piles. Every dollar in gets split into piles in order, every night. */
@@ -243,10 +244,11 @@ let tab = 'today';
 let src = 'DoorDash';
 
 function load(){
+  let raw = null;
   try{
-    const raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY);
     if(raw){ return Object.assign(structuredClone(DEFAULTS), JSON.parse(raw)); }
-  }catch(e){}
+  }catch(e){ try{ if(raw && !localStorage.getItem(KEY+'_broken')) localStorage.setItem(KEY+'_broken', raw); }catch(_){} } // kept under gtl3_broken, never silently overwritten
   return structuredClone(DEFAULTS);
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert('Could not save. Storage may be full or blocked.'); } }
@@ -555,7 +557,7 @@ function boot(lines){
 
 /* ---------- views ---------- */
 function banners(){
-  const now = new Date(), d = now.getDate(), month = keyOf(now).slice(0,7);
+  const now = parseKey(todayKey()), d = now.getDate(), month = keyOf(now).slice(0,7);
   let h = '';
   if(d===4 || d===19) h += `<div class="banner b-blue">DTA day. Log it as DTA: it goes to Harry first.</div>`;
   if(d>=1 && d<=9 && !S.rentAdded.includes(month)){
@@ -614,9 +616,9 @@ function viewToday(calc){
 
   <div class="card">
     <h2>Money in</h2>
-    <input id="inAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
+    <input id="inAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount" aria-label="Money in amount">
     <div class="chips">${SOURCES.map(s=>`<span class="chip ${s===src?'on':''}" onclick="src='${s}';render();keepFocus('inAmt')">${s}</span>`).join('')}</div>
-    <div class="grid2"><input id="inDate" type="date" value="${logDay()}"><button class="btn" onclick="addIncome()">Add</button></div>
+    <div class="grid2"><input id="inDate" type="date" value="${logDay()}" aria-label="Date"><button class="btn" onclick="addIncome()">Add</button></div>
     ${inToday.length?`<div class="hint">Today: ${inToday.map(e=>esc(e.source)+' '+$(e.amount)).join(' · ')}</div>`:''}
   </div>
 
@@ -636,9 +638,9 @@ function viewToday(calc){
   <div class="card">
     <h2>Money out</h2>
     <div class="chips">${(S.tags||[]).map((tg,i)=>`<span class="chip otag" data-t="${esc(tg)}" onclick="pickTagI(${i})">${esc(tg)}</span>`).join('')}</div>
-    <div class="grid2"><input id="outAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
-    <select id="outPile">${S.piles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
-    <div class="grid2" style="margin-top:8px"><input id="outNote" placeholder="What for (optional)"><input id="outDate" type="date" value="${logDay()}"></div>
+    <div class="grid2"><input id="outAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount" aria-label="Money out amount">
+    <select id="outPile" aria-label="Comes out of">${S.piles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="grid2" style="margin-top:8px"><input id="outNote" placeholder="What for (optional)" aria-label="What for"><input id="outDate" type="date" value="${logDay()}" aria-label="Date"></div>
     <button class="btn" style="margin-top:8px" onclick="addOut()">Log it</button>
     ${(()=>{ const o = S.out.filter(e=>e.date===logDay()); return o.length?`<div class="hint">Out today: ${o.map(e=>esc(e.tag||pileName(e.pile))+' '+$(e.amount)).join(' · ')}</div>`:''; })()}
   </div>
@@ -701,7 +703,7 @@ function tradeCard(){
   const all = tradeStats(), mStart = todayKey().slice(0,8)+'01', mon = tradeStats(mStart);
   const last = S.tradeBal.length ? S.tradeBal[S.tradeBal.length-1] : null, now = last ? last.bal : 0;
   if(!all.put && !all.took && !last) return `<div class="card"><h2>Trading</h2><div class="hint">Log money you put into Robinhood as Money out → Trading. Log money you pull out as Money in → Trading. Then save your balance here.</div>
-    <div class="grid2" style="margin-top:8px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save</button></div></div>`;
+    <div class="grid2" style="margin-top:8px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now" aria-label="Trading balance now"><button class="btn ghost" onclick="saveTradeBal()">Save</button></div></div>`;
   const net = r2(all.took + now - all.put);
   // This month counts from the last balance saved before the 1st. If there isn't one, it counts from the
   // first balance saved this month, and only money moved after that day. Otherwise the whole account
@@ -717,14 +719,14 @@ function tradeCard(){
     <div class="hint">Put in ${$(all.put)} · Took out ${$(all.took)} · In the account now ${$(now)}${last?' (as of '+nice(last.date)+')':''}</div>
     <div class="row" style="margin-top:10px"><span>This month</span><span>${netM===null?'<span class="muted">save one more balance</span>':line(netM)}</span></div>
     <div class="hint">Put in ${$(monShown.put)} · Took out ${$(monShown.took)}${!before&&netM!==null?' (since '+nice(firstThis.date)+')':''}</div>
-    <div class="grid2" style="margin-top:10px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save balance</button></div>
+    <div class="grid2" style="margin-top:10px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now" aria-label="Trading balance now"><button class="btn ghost" onclick="saveTradeBal()">Save balance</button></div>
     <div class="hint">Up/down = what you took out + what's in the account − what you put in. Update the balance whenever you check the app.</div></div>`;
 }
 function editForm(kind,e){
   return `<div class="card" style="margin:8px 0;border-color:var(--green2)">
-    <div class="grid2"><input id="edAmt" type="number" inputmode="decimal" value="${e.amount}"><input id="edDate" type="date" value="${e.date}"></div>
-    ${kind==='income' ? `<select id="edSrc" style="margin-top:8px">${SOURCES.map(x=>`<option ${x===e.source?'selected':''}>${x}</option>`).join('')}</select>` : `
-    <div class="grid2" style="margin-top:8px"><select id="edTag"><option value="">(no tag)</option>${(S.tags||[]).map(x=>`<option ${x===e.tag?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <div class="grid2"><input id="edAmt" type="number" inputmode="decimal" value="${e.amount}" aria-label="Amount"><input id="edDate" type="date" value="${e.date}" aria-label="Date"></div>
+    ${kind==='income' ? `<select id="edSrc" style="margin-top:8px">${[...new Set([...SOURCES, e.source])].map(x=>`<option ${x===e.source?'selected':''}>${esc(x)}</option>`).join('')}</select>` : `
+    <div class="grid2" style="margin-top:8px"><select id="edTag"><option value="">(no tag)</option>${[...new Set([...(S.tags||[]), ...(e.tag?[e.tag]:[])])].map(x=>`<option ${x===e.tag?'selected':''}>${esc(x)}</option>`).join('')}</select>
       <select id="edPile">${S.piles.map(p=>`<option value="${p.id}" ${p.id===e.pile?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
     <input id="edNote" style="margin-top:8px" value="${esc(e.note||'')}" placeholder="What for">`}
     <div class="grid2" style="margin-top:8px"><button class="btn" onclick="saveEdit()">Save</button><button class="btn ghost" onclick="editing=null;render()">Cancel</button></div>
@@ -772,8 +774,8 @@ function viewSetup(){
   <div class="card">
     <h2>Promise to Harry</h2>
     <div class="set"><span>Amount</span><input type="number" inputmode="decimal" value="${S.promise?S.promise.amount:0}" onchange="S.promise=S.promise||{};S.promise.amount=r2(+this.value||0);save()"></div>
-    <div class="set"><span>Counting from</span><input type="date" value="${S.promise?S.promise.start:todayKey()}" onchange="S.promise.start=this.value;save()"></div>
-    <div class="set"><span>Due by</span><input type="date" value="${S.promise?S.promise.due:todayKey()}" onchange="S.promise.due=this.value;save()"></div>
+    <div class="set"><span>Counting from</span><input type="date" value="${S.promise?S.promise.start:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.start=this.value;save()"></div>
+    <div class="set"><span>Due by</span><input type="date" value="${S.promise?S.promise.due:todayKey()}" onchange="S.promise=S.promise||{amount:0};S.promise.due=this.value;save()"></div>
     <div class="hint">Set the amount to 0 to hide it.</div>
   </div>
   <div class="card">
@@ -813,17 +815,38 @@ function exportData(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(), 500);
 }
+// Clean a backup before it touches the app: bad dates dropped, amounts made numbers, odd ids stripped.
+function cleanBackup(d){ const id = v => String(v==null?'':v).replace(/[^\w-]/g,'') || uid(), num = v => { const x = +v; return isFinite(x) ? x : 0; }, okD = k => /^\d{4}-\d{2}-\d{2}$/.test(k), arr = v => Array.isArray(v) ? v : [];
+  if(Array.isArray(d.piles)) d.piles = d.piles.filter(p=>p&&typeof p==='object').map(p=>({...p, id:id(p.id), name:String(p.name??'—'), daily:num(p.daily), note:String(p.note??'')}));
+  d.income = arr(d.income).filter(e=>e&&okD(e.date)).map(e=>({...e, id:id(e.id), amount:r2(num(e.amount)), source:String(e.source??'Other')}));
+  d.out = arr(d.out).filter(e=>e&&okD(e.date)).map(e=>({...e, id:id(e.id), amount:r2(num(e.amount)), pile:id(e.pile), note:String(e.note??''), tag:String(e.tag??'')}));
+  d.off = arr(d.off).filter(okD); d.rentAdded = arr(d.rentAdded).filter(m=>/^\d{4}-\d{2}$/.test(m));
+  d.tradeBal = arr(d.tradeBal).filter(b=>b&&okD(b.date)).map(b=>({date:b.date, bal:r2(num(b.bal))}));
+  if(d.tags!=null) d.tags = arr(d.tags).map(String);
+  if(Array.isArray(d.dayTargets)) d.dayTargets = d.dayTargets.map(num);
+  const ck = {}; if(d.checks && typeof d.checks==='object') for(const k in d.checks) if(okD(k) && Array.isArray(d.checks[k])) ck[k] = d.checks[k].map(num); d.checks = ck;
+  ['owed','rent','bonusHarry'].forEach(k=>{ if(d[k]!=null) d[k] = r2(num(d[k])); });
+  if(d.promise && typeof d.promise==='object') d.promise = {amount:r2(num(d.promise.amount)), start:okD(d.promise.start)?d.promise.start:todayKey(), due:okD(d.promise.due)?d.promise.due:todayKey()};
+  ['lastBackup','startDate'].forEach(k=>{ if(d[k]!=null && !okD(d[k])) d[k] = null; });
+  if(d.sync && typeof d.sync!=='object') d.sync = {};
+  return d; }
 function importData(input){
   const f = input.files[0]; if(!f) return;
   const r = new FileReader();
-  r.onload = () => { try{ const d = JSON.parse(r.result); if(!d.piles) throw 0; if(confirm('Replace everything with this backup?')){ S = Object.assign(structuredClone(DEFAULTS), d);
+  r.onload = () => { try{ const d = JSON.parse(r.result); if(!d || !Array.isArray(d.piles)) throw 0; cleanBackup(d); if(confirm('Replace everything with this backup?')){ S = Object.assign(structuredClone(DEFAULTS), d);
       ['piles','income','out','off','rentAdded','tradeBal','tags'].forEach(k=>{ if(!Array.isArray(S[k])) S[k] = structuredClone(DEFAULTS[k]); });
       if(!Array.isArray(S.dayTargets) || S.dayTargets.length!==7) S.dayTargets = DEFAULTS.dayTargets.slice();
       S.checks = S.checks || {}; S.sync = S.sync || {}; editing = null; outTag = null;
       save(); render(); toast('Restored'); } }catch(e){ alert('That file is not a GTL backup.'); } };
-  r.readAsText(f);
+  r.readAsText(f); input.value = '';   // reset so the same file can be picked again
 }
 
+let kbd = false; document.addEventListener('pointerdown', ()=>{ kbd = false; }, true);
+document.addEventListener('keydown', e => { if(e.key==='Tab') kbd = true;
+  const el = e.target; if((e.key==='Enter'||e.key===' ') && el && el.getAttribute && el.getAttribute('role')==='button'){ e.preventDefault(); kbd = true; el.click(); } });
+function a11y(){ document.querySelectorAll('#app [onclick]:not(button):not(input):not(a):not(select)').forEach(el=>{ el.setAttribute('role','button'); el.tabIndex = 0;
+  if(el.matches('.chip,.blk')) el.setAttribute('aria-pressed', el.classList.contains('on')||el.classList.contains('done') ? 'true' : 'false'); }); }
+const FOCUSABLE = '#app [role=button],#app button';
 function keepFocus(id){ const el = document.getElementById(id); if(el) el.focus(); }
 
 const KEEP = ['inAmt','outAmt','outNote'];
@@ -831,12 +854,14 @@ function grab(){ const m = {}; KEEP.forEach(id=>{ const e = document.getElementB
 function restoreInputs(m){ for(const id in m){ const e = document.getElementById(id); if(e && m[id]!=='') e.value = m[id]; } }
 function render(){
   const keep = grab();
+  const fa = document.activeElement, fi = (kbd && fa && fa.closest && fa.closest('#app')) ? [...document.querySelectorAll(FOCUSABLE)].indexOf(fa) : -1;
   const calc = computeAll();
   const views = {today:viewToday, plan:viewPlan, week:viewWeek, history:viewHistory, setup:viewSetup};
   document.getElementById('app').innerHTML = views[tab](calc) + `<div class="build">${BUILD_ID}</div>`;
-  restoreInputs(keep);
+  a11y(); restoreInputs(keep);
+  if(fi>=0){ const f = document.querySelectorAll(FOCUSABLE)[fi]; if(f) f.focus({preventScroll:true}); }
   document.getElementById('nav').innerHTML = [['today','Today'],['plan','Plan'],['week','Week'],['history','Log'],['setup','Setup']]
-    .map(([id,l])=>`<button class="${tab===id?'on':''}" onclick="if(tab!=='${id}'){tab='${id}';editing=null;render();scrollTo(0,0)}">${l}</button>`).join('');
+    .map(([id,l])=>`<button class="${tab===id?'on':''}" ${tab===id?'aria-current="page"':''} onclick="if(tab!=='${id}'){tab='${id}';editing=null;render();scrollTo(0,0)}">${l}</button>`).join('');
 }
 boot(['GTL OS  ' + BUILD_ID,'MEMORY CHECK ......... <span class=ok>OK</span>','LOADING PILES ........ <span class=ok>OK</span>','LOADING PLAN ......... <span class=ok>OK</span>','> READY']);
 render();
