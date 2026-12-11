@@ -42,6 +42,10 @@ CHECKS = [
     tab='today'; render(); return same && S.piles[0].daily===70 && sumOk; })()"""),
  ('cleared_promise_date_stays_real', r"""(()=>{ fresh(); tab='setup'; render(); const box=[...document.querySelectorAll('#app input[type=date]')][1]; box.value=''; box.dispatchEvent(new Event('change'));
     const ok=/^\d{4}-\d{2}-\d{2}$/.test(S.promise.due); tab='today'; render(); return ok && !document.getElementById('app').textContent.includes('Invalid'); })()"""),
+ ('setup_totals_read_aloud_and_small_buttons_tappable', """(()=>{ fresh(); tab='setup'; render(); const a=document.getElementById('pileSum'), b=document.getElementById('weekSum');
+    const live=a.getAttribute('aria-live')==='polite' && b.getAttribute('aria-live')==='polite'; const css=[...document.styleSheets].flatMap(x=>[...x.cssRules]).find(r=>r.selectorText==='.btn.small');
+    tab='today'; render(); return live && !!css && +((css.cssText.match(/min-height:\\s*(\\d+)px/)||[])[1]||0)>=44; })()"""),
+ ('no_long_dashes_on_any_tab', """(()=>{ fresh(); let ok=true; for(const t of ['today','week','plan','history','setup']){ tab=t; render(); if(/[\u2013\u2014]/.test(document.getElementById('app').textContent)) ok=false; } tab='today'; render(); return ok; })()"""),
  ('trading_one_balance_no_fake_profit', """(()=>{ fresh(); setClock('2026-12-15T12:00:00'); tab='week'; render(); document.getElementById('tbAmt').value='500'; saveTradeBal();
     const txt=document.getElementById('app').textContent; clearClock(); tab='today'; render(); return /This month\\s*save one more balance/.test(txt); })()"""),
  ('trading_month_from_last_balance', """(()=>{ fresh(); S.tradeBal=[{date:'2026-11-28',bal:450}]; setClock('2026-12-15T12:00:00'); tab='week'; render();
