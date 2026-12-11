@@ -50,6 +50,14 @@ CHECKS = [
  ('chips_work_with_keyboard', """(()=>{ fresh(); const c=document.querySelectorAll('.chip')[1]; c.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
     return c.getAttribute('role')==='button' && src===SOURCES[1] && document.getElementById('toast').getAttribute('aria-live')==='polite'; })()"""),
  ('every_tab_renders', """(()=>{ fresh(); for(const t of ['plan','week','history','setup','today']){ tab=t; render(); } return true; })()"""),
+ ('backup_nudge_after_10_entries_then_hides', """(()=>{ fresh(); setClock('2026-12-15T12:00:00'); S.lastBackup=null; for(let i=0;i<10;i++) S.income.push({id:'n'+i,date:'2026-12-1'+(i%5),amount:10,source:'DoorDash'}); render();
+    const shown=document.getElementById('app').textContent.includes('No backup yet'); window.__sh=navigator.share; navigator.canShare=()=>true; navigator.share=()=>Promise.resolve(); exportData(); render();
+    const gone=!document.getElementById('app').textContent.includes('No backup yet') && S.lastBackup==='2026-12-15'; setClock('2026-12-23T12:00:00'); render(); const back=document.getElementById('app').textContent.includes('Last backup was 8 days ago');
+    clearClock(); delete navigator.canShare; navigator.share=window.__sh; return shown && gone && back; })()"""),
+ ('no_backup_nudge_when_little_data', """(()=>{ fresh(); S.lastBackup=null; S.income.push({id:'a',date:todayKey(),amount:10,source:'DoorDash'}); render(); return !document.getElementById('app').textContent.includes('No backup yet'); })()"""),
+ ('csv_has_every_row_and_blocks_formulas', """(()=>{ fresh(); S.income=[{id:'a',date:'2026-12-02',amount:50,source:'DoorDash'}]; S.out=[{id:'b',date:'2026-12-01',amount:12.5,pile:'gas',note:'=HYPERLINK(1)',tag:'Gas'}]; S.tradeBal=[{date:'2026-12-03',bal:400}];
+    const c=csvText().split(String.fromCharCode(10)); return c.length===4 && c[0]==='"date","type","amount","source_or_pile","tag","note"' && c[1].startsWith('"2026-12-01","out","12.5"') && c[1].includes("'=HYPERLINK(1)") && c[2].includes('"in","50","DoorDash"') && c[3].includes('"trading balance","400"'); })()"""),
+ ('csv_button_in_setup', """(()=>{ fresh(); tab='setup'; render(); const ok=[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Save spreadsheet (CSV)')); tab='today'; render(); return ok; })()"""),
 ]
 
 async def main():

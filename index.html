@@ -556,6 +556,8 @@ function boot(lines){
 }
 
 /* ---------- views ---------- */
+// Backup nudge: once there is something worth losing, and the last backup is a week old (or never).
+const backupDue = () => S.income.length + S.out.length >= 10 && (!S.lastBackup || daysBetween(S.lastBackup, todayKey()) >= 7);
 function banners(){
   const now = parseKey(todayKey()), d = now.getDate(), month = keyOf(now).slice(0,7);
   let h = '';
@@ -564,6 +566,7 @@ function banners(){
     const m = now.toLocaleDateString('en-US',{month:'long'});
     h += `<div class="banner b-amber"><span>${m} rent ${$(S.rent)} is due by the 9th.</span><button class="btn small ghost" onclick="addRent('${month}')">Add to owed</button></div>`;
   }
+  if(backupDue()) h += `<div class="banner b-amber"><span>${S.lastBackup ? 'Last backup was ' + daysBetween(S.lastBackup, todayKey()) + ' days ago.' : 'No backup yet.'} Your numbers only live on this phone.</span><button class="btn small ghost" onclick="exportData();render()">Save backup</button></div>`;
   const left = daysBetween(todayKey(), APRIL4);
   if(left > 0 && left <= 150) h += `<div class="banner b-green"><span>${left} days to April 4</span><span class="muted" style="font-weight:500">Woody turns 18</span></div>`;
   return h;
@@ -792,10 +795,11 @@ function viewSetup(){
   </div>
   <div class="card">
     <h2>Backup</h2>
-    <button class="btn ghost" onclick="exportData()">Save backup file</button>
+    <button class="btn ghost" onclick="exportData();render()">Save backup file</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="exportCSV()">Save spreadsheet (CSV)</button>
     <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('imp').click()">Restore from backup</button>
     <input id="imp" type="file" accept="application/json" style="display:none" onchange="importData(this)">
-    <div class="hint">Your data lives on this phone only. Save a backup every Sunday.</div>
+    <div class="hint">Your data lives on this phone only. Save a backup every Sunday.${S.lastBackup ? ' Last backup: ' + nice(S.lastBackup) + '.' : ' No backup saved yet.'}</div>
   </div>
   <div class="card">
     <h2>Start fresh</h2>
@@ -807,14 +811,28 @@ function viewSetup(){
 
 function exportData(){
   S.lastBackup = todayKey(); save();
-  const name = 'gtl-backup-' + todayKey() + '.json';
-  const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
-  // On the iPhone home-screen app a plain download often does nothing, so use the share sheet (Save to Files).
-  try{ const f = new File([blob], name, {type:'application/json'});
+  shareFile('gtl-backup-' + todayKey() + '.json', JSON.stringify(S,null,2), 'application/json');
+}
+// On the iPhone home-screen app a plain download often does nothing, so use the share sheet (Save to Files).
+function shareFile(name, text, type){
+  const blob = new Blob([text],{type});
+  try{ const f = new File([blob], name, {type});
     if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f], title:name}).catch(()=>{}); return; } }catch(e){}
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(), 500);
 }
+// Spreadsheet: every money in, money out and saved trading balance, oldest first. Opens in Sheets, Excel or Numbers.
+function csvText(){
+  // text that starts with = + - @ would run as a formula in a spreadsheet, so it gets a leading apostrophe
+  const q = v => { let x = String(v==null?'':v); if(typeof v==='string' && /^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g,'""') + '"'; };
+  const rows = [];
+  S.income.forEach(e=>rows.push([e.date,'in',e.amount,e.source,'',e.note||'']));
+  S.out.forEach(e=>rows.push([e.date,'out',e.amount,pileName(e.pile),e.tag||'',e.note||'']));
+  (S.tradeBal||[]).forEach(b=>rows.push([b.date,'trading balance',b.bal,'Trading','','']));
+  rows.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0);
+  return [['date','type','amount','source_or_pile','tag','note'],...rows].map(r=>r.map(q).join(',')).join('\n');
+}
+function exportCSV(){ shareFile('gtl-' + todayKey() + '.csv', csvText(), 'text/csv'); }
 // Clean a backup before it touches the app: bad dates dropped, amounts made numbers, odd ids stripped.
 function cleanBackup(d){ const id = v => String(v==null?'':v).replace(/[^\w-]/g,'') || uid(), num = v => { const x = +v; return isFinite(x) ? x : 0; }, okD = k => /^\d{4}-\d{2}-\d{2}$/.test(k), arr = v => Array.isArray(v) ? v : [];
   if(Array.isArray(d.piles)) d.piles = d.piles.filter(p=>p&&typeof p==='object').map(p=>({...p, id:id(p.id), name:String(p.name??'—'), daily:num(p.daily), note:String(p.note??'')}));
