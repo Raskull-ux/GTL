@@ -68,6 +68,7 @@
   .set{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;margin-bottom:8px}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--green);color:#fff;padding:10px 16px;border-radius:20px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.on{opacity:1}
+  .undo{margin-left:12px;background:#021a0b;color:var(--green2);border:1px solid var(--green2);padding:4px 10px;font-family:inherit;font-weight:700;font-size:13px;letter-spacing:1px}
   .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 
   /* ===== Retro green terminal theme ===== */
@@ -223,6 +224,15 @@ const HARRY_LEDGER = [
   S.dayTargets = [200,0,200,200,200,200,200];
   S.sync.dec200 = true; save();
 })();
+// The agreement-sheet ledger plus every later month of rent added with "Add to owed".
+function harryLedger(){
+  const rows = HARRY_LEDGER.slice();
+  (S.rentAdded||[]).filter(m=>m>'2026-12').sort().forEach(m=>{
+    const name = parseKey(m+'-01').toLocaleDateString('en-US',{month:'long'});
+    rows.push([m+'-01', name+' rent', S.rent]);
+  });
+  return rows;
+}
 function harryRecord(){
   const rows = HARRY_LOG.map(([d,a,n])=>({date:d,amount:a,note:n}));
   S.out.filter(e=>e.pile==='harry' && e.date>='2026-12-01').forEach(e=>rows.push({date:e.date,amount:e.amount,note:e.note||'Logged in GTL'}));
@@ -245,7 +255,9 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ a
 const pad = n => String(n).padStart(2,'0');
 const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parseKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
-const todayKey = () => keyOf(new Date());
+// App day: before 4 AM still counts as the night before, so a 12:30 AM log lands on the day you worked.
+const todayKey = () => { const d = new Date(); if(d.getHours() < 4) d.setDate(d.getDate()-1); return keyOf(d); };
+const appDow = () => parseKey(todayKey()).getDay();
 const addDays = (k,n) => { const d = parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); };
 const weekStart = k => { const d = parseKey(k); d.setDate(d.getDate()-d.getDay()); return keyOf(d); };
 const daysBetween = (a,b) => Math.round((parseKey(b)-parseKey(a))/86400000);
@@ -308,14 +320,25 @@ function streak(){
 }
 
 /* ---------- actions ---------- */
-function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'), 1600); }
+let toastT;
+function toast(msg, undo){ const t = document.getElementById('toast'); t.textContent = msg;
+  if(undo){ const b = document.createElement('button'); b.className = 'undo'; b.textContent = 'UNDO'; b.onclick = () => undo(); t.appendChild(b); t.style.pointerEvents = 'auto'; } else t.style.pointerEvents = 'none';
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>{ t.classList.remove('on'); t.style.pointerEvents = 'none'; }, undo ? 5000 : 1600); }
+const dateOK = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= todayKey() && k >= addDays(todayKey(), -366);
+function removeEntry(kind, id){
+  const list = S[kind]; const i = list.findIndex(e=>e.id===id); if(i<0) return;
+  const e = list[i]; if(kind==='out' && e.pile==='harry') S.owed = r2(S.owed + e.amount);
+  list.splice(i,1); save(); render();
+}
+function undoEntry(kind, id){ removeEntry(kind, id); toast('Undone'); }
 function addIncome(){
   const amt = parseFloat(document.getElementById('inAmt').value);
   if(!(amt > 0)) return toast('Enter an amount');
   const date = document.getElementById('inDate').value || logDay();
-  S.income.push({id:uid(), date, amount:r2(amt), source:src});
+  if(!dateOK(date)) return toast('Pick a real date (not in the future)');
+  const id = uid(); S.income.push({id, date, amount:r2(amt), source:src});
   document.getElementById('inAmt').value = '';
-  save(); toast('+' + $(amt) + ' logged'); render();
+  save(); toast('+' + $(amt) + ' logged', ()=>undoEntry('income', id)); render();
 }
 function addOut(){
   const amt = parseFloat(document.getElementById('outAmt').value);
@@ -323,10 +346,11 @@ function addOut(){
   const pile = document.getElementById('outPile').value;
   const note = document.getElementById('outNote').value.trim();
   const date = document.getElementById('outDate').value || logDay();
-  S.out.push({id:uid(), date, amount:r2(amt), pile, note, tag: outTag || ''});
+  if(!dateOK(date)) return toast('Pick a real date (not in the future)');
+  const id = uid(); S.out.push({id, date, amount:r2(amt), pile, note, tag: outTag || ''});
   document.getElementById('outAmt').value = ''; document.getElementById('outNote').value = ''; outTag = null;
   if(pile === 'harry') S.owed = r2(S.owed - amt);
-  save(); toast($(amt) + ' out of ' + pileName(pile)); render();
+  save(); toast($(amt) + ' out of ' + pileName(pile), ()=>undoEntry('out', id)); render();
 }
 function dayOff(){
   const k = todayKey();
@@ -335,17 +359,13 @@ function dayOff(){
 }
 function delEntry(kind, id){
   if(!confirm('Delete this entry?')) return;
-  const list = S[kind]; const i = list.findIndex(e=>e.id===id);
-  if(i<0) return;
-  const e = list[i];
-  if(kind==='out' && e.pile==='harry') S.owed = r2(S.owed + e.amount);
-  list.splice(i,1); save(); render();
+  removeEntry(kind, id);
 }
 function addRent(month){
   if(S.rentAdded.includes(month)) return;
   S.owed = r2(S.owed + S.rent); S.rentAdded.push(month); save(); toast('Rent added to what you owe'); render();
 }
-const logDay = () => { const d = new Date(); if(d.getHours() < 4) d.setDate(d.getDate()-1); return keyOf(d); };
+const logDay = todayKey;
 function tagPile(tag){
   const m = {harry:'harry', rent:'harry', gas:'gas', bills:'bills', pets:'pets', weed:'weed'};
   const k = String(tag||'').toLowerCase();
@@ -353,13 +373,15 @@ function tagPile(tag){
   const p = S.piles.find(x=>x.name.toLowerCase()===k); return p ? p.id : 'yours';
 }
 let outTag = null, editing = null;
+function pickTagI(i){ pickTag((S.tags||[])[i]); }
 function pickTag(tag){ outTag = tag; const sel = document.getElementById('outPile'); if(sel) sel.value = tagPile(tag);
-  document.querySelectorAll('.otag').forEach(el=>el.classList.toggle('on', el.dataset.t===tag)); }
+  document.querySelectorAll('.otag').forEach((el,i)=>el.classList.toggle('on', (S.tags||[])[i]===tag)); }
 function saveEdit(){
   const {kind,id} = editing; const e = S[kind].find(x=>x.id===id); if(!e) return;
   const amt = parseFloat(document.getElementById('edAmt').value); if(!(amt>0)) return toast('Enter an amount');
+  const nd = document.getElementById('edDate').value || e.date; if(!dateOK(nd)) return toast('Pick a real date (not in the future)');
   if(kind==='out' && e.pile==='harry') S.owed = r2(S.owed + e.amount);
-  e.amount = r2(amt); e.date = document.getElementById('edDate').value || e.date;
+  e.amount = r2(amt); e.date = nd;
   if(kind==='out'){ e.pile = document.getElementById('edPile').value; e.tag = document.getElementById('edTag').value; e.note = document.getElementById('edNote').value.trim();
     if(e.pile==='harry') S.owed = r2(S.owed - e.amount); }
   else e.source = document.getElementById('edSrc').value;
@@ -450,7 +472,7 @@ function planFor(dow){
   return list;
 }
 const toMin = t => { let [h,m] = t.split(':').map(Number); if(h<6) h+=24; return h*60+m; };
-let planDow = new Date().getDay();
+let planDow = appDow();
 function toggleBlock(i){
   const k = todayKey(); S.checks = S.checks || {};
   const a = S.checks[k] || []; const j = a.indexOf(i);
@@ -458,7 +480,7 @@ function toggleBlock(i){
   S.checks[k] = a; save(); render();
 }
 function viewPlan(){
-  const now = new Date(), dowToday = now.getDay(), isToday = planDow===dowToday;
+  const now = new Date(), dowToday = appDow(), isToday = planDow===dowToday;
   const list = planFor(planDow);
   const done = isToday ? ((S.checks||{})[todayKey()]||[]) : [];
   // times are written 12-hour; walk the list in order so each block lands after the one before it
@@ -521,7 +543,7 @@ function buddyCard(earned, target, streakN){
 
 
 /* ---------- boot screen + status bar ---------- */
-const BUILD_ID = 'BUILD 9 · DEC 2';
+const BUILD_ID = 'BUILD 10 · DEC 11';
 function boot(lines){
   try{ if(sessionStorage.getItem('booted')) return; sessionStorage.setItem('booted','1'); }catch(e){}
   const el = document.createElement('div'); el.id='boot'; document.body.appendChild(el);
@@ -546,7 +568,7 @@ function banners(){
 }
 
 function viewToday(calc){
-  const k = todayKey(), dow = new Date().getDay();
+  const k = todayKey(), dow = appDow();
   const target = S.dayTargets[dow];
   const day = calc.byDay[k] || {earned:0,dta:0,alloc:{},bonus:0};
   const pct = target ? Math.min(100, day.earned/target*100) : (day.earned>0?100:0);
@@ -613,7 +635,7 @@ function viewToday(calc){
 
   <div class="card">
     <h2>Money out</h2>
-    <div class="chips">${(S.tags||[]).map(tg=>`<span class="chip otag" data-t="${esc(tg)}" onclick='pickTag(${JSON.stringify(tg)})'>${esc(tg)}</span>`).join('')}</div>
+    <div class="chips">${(S.tags||[]).map((tg,i)=>`<span class="chip otag" data-t="${esc(tg)}" onclick="pickTagI(${i})">${esc(tg)}</span>`).join('')}</div>
     <div class="grid2"><input id="outAmt" type="number" inputmode="decimal" step="0.01" placeholder="Amount">
     <select id="outPile">${S.piles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
     <div class="grid2" style="margin-top:8px"><input id="outNote" placeholder="What for (optional)"><input id="outDate" type="date" value="${logDay()}"></div>
@@ -652,7 +674,7 @@ function viewWeek(calc){
   <div class="top"><h1>This week</h1><span class="sub">${nice(ws)} to ${nice(we)}</span></div>
   <div class="card">
     <div class="row"><span class="big">${$(earned)}</span><span class="muted">goal ${$(target)}</span></div>
-    <div class="bar ${earned>=target?'over':''}"><div style="width:${Math.min(100,earned/target*100)}%"></div></div>
+    <div class="bar ${target&&earned>=target?'over':''}"><div style="width:${target?Math.min(100,earned/target*100):0}%"></div></div>
     ${dta?`<div class="hint">+ ${$(dta)} DTA this week</div>`:''}
     <div class="days">${cols.join('')}</div>
     <div class="hint">Dashed line = that day's goal.</div>
@@ -671,7 +693,9 @@ function tradeStats(from='0000-00-00'){
 }
 function saveTradeBal(){
   const v = parseFloat(document.getElementById('tbAmt').value); if(isNaN(v) || v<0) return toast('Enter the balance');
-  S.tradeBal.push({date: logDay(), bal: r2(v)}); save(); toast('Balance saved'); render();
+  const d = logDay(), lastB = S.tradeBal[S.tradeBal.length-1];
+  if(lastB && lastB.date===d) lastB.bal = r2(v); else S.tradeBal.push({date: d, bal: r2(v)});
+  save(); toast('Balance saved'); render();
 }
 function tradeCard(){
   const all = tradeStats(), mStart = todayKey().slice(0,8)+'01', mon = tradeStats(mStart);
@@ -679,14 +703,20 @@ function tradeCard(){
   if(!all.put && !all.took && !last) return `<div class="card"><h2>Trading</h2><div class="hint">Log money you put into Robinhood as Money out → Trading. Log money you pull out as Money in → Trading. Then save your balance here.</div>
     <div class="grid2" style="margin-top:8px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save</button></div></div>`;
   const net = r2(all.took + now - all.put);
-  const balAtMonthStart = (S.tradeBal.filter(b=>b.date<mStart).slice(-1)[0]||{bal:0}).bal;
-  const netM = r2(mon.took + now - mon.put - balAtMonthStart);
+  // This month counts from the last balance saved before the 1st. If there isn't one, it counts from the
+  // first balance saved this month, and only money moved after that day. Otherwise the whole account
+  // would show as this month's profit.
+  const before = S.tradeBal.filter(b=>b.date<mStart).slice(-1)[0];
+  const firstThis = S.tradeBal.filter(b=>b.date>=mStart)[0];
+  let netM = null, monShown = mon;
+  if(before){ netM = r2(mon.took + now - mon.put - before.bal); }
+  else if(firstThis && last && last !== firstThis){ monShown = tradeStats(addDays(firstThis.date,1)); netM = r2(monShown.took + now - monShown.put - firstThis.bal); }
   const line = n => n>=0 ? `<span class="green">up ${$(n)}</span>` : `<span class="amber">down ${$(-n)}</span>`;
   return `<div class="card"><h2>Trading</h2>
     <div class="row"><span class="mid">All time</span><span class="mid">${line(net)}</span></div>
     <div class="hint">Put in ${$(all.put)} · Took out ${$(all.took)} · In the account now ${$(now)}${last?' (as of '+nice(last.date)+')':''}</div>
-    <div class="row" style="margin-top:10px"><span>This month</span><span>${line(netM)}</span></div>
-    <div class="hint">Put in ${$(mon.put)} · Took out ${$(mon.took)}</div>
+    <div class="row" style="margin-top:10px"><span>This month</span><span>${netM===null?'<span class="muted">save one more balance</span>':line(netM)}</span></div>
+    <div class="hint">Put in ${$(monShown.put)} · Took out ${$(monShown.took)}${!before&&netM!==null?' (since '+nice(firstThis.date)+')':''}</div>
     <div class="grid2" style="margin-top:10px"><input id="tbAmt" type="number" inputmode="decimal" placeholder="Balance now"><button class="btn ghost" onclick="saveTradeBal()">Save balance</button></div>
     <div class="hint">Up/down = what you took out + what's in the account − what you put in. Update the balance whenever you check the app.</div></div>`;
 }
@@ -706,9 +736,10 @@ function viewHistory(){
   S.out.forEach(e=>(days[e.date]=days[e.date]||{in:[],out:[]}).out.push(e));
   const keys = Object.keys(days).sort().reverse();
   const rec = harryRecord();
-  const charged = HARRY_LEDGER.reduce((t,x)=>t+x[2],0), paid = rec.reduce((t,r)=>t+r.amount,0);
+  const ledger = harryLedger();
+  const charged = ledger.reduce((t,x)=>t+x[2],0), paid = rec.reduce((t,r)=>t+r.amount,0);
   const harryCard = `<div class="card"><h2>Harry: from the agreement sheet</h2>
-    ${HARRY_LEDGER.map(([d,n,a])=>`<div class="entry"><span>${nice(d)} <span class="muted">${esc(n)}</span></span><span>+${$(a)}</span></div>`).join('')}
+    ${ledger.map(([d,n,a])=>`<div class="entry"><span>${nice(d)} <span class="muted">${esc(n)}</span></span><span>+${$(a)}</span></div>`).join('')}
     ${rec.slice().reverse().map(r=>`<div class="entry"><span>${nice(r.date)} <span class="muted">Paid · ${esc(r.note)}</span></span><span class="green">-${$(r.amount)}</span></div>`).join('')}
     <div class="entry"><b>Balance</b><b class="amber">${$(charged-paid)}</b></div>
     <div class="hint">Starts from Harry's own numbers on the Sept 5 agreement sheet. Payments you log to Harry show up here.</div></div>`;
@@ -773,31 +804,44 @@ function viewSetup(){
 }
 
 function exportData(){
+  S.lastBackup = todayKey(); save();
+  const name = 'gtl-backup-' + todayKey() + '.json';
   const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'gtl-backup-' + todayKey() + '.json'; a.click();
+  // On the iPhone home-screen app a plain download often does nothing, so use the share sheet (Save to Files).
+  try{ const f = new File([blob], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f], title:name}).catch(()=>{}); return; } }catch(e){}
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(), 500);
 }
 function importData(input){
   const f = input.files[0]; if(!f) return;
   const r = new FileReader();
-  r.onload = () => { try{ const d = JSON.parse(r.result); if(!d.piles) throw 0; if(confirm('Replace everything with this backup?')){ S = Object.assign(structuredClone(DEFAULTS), d); save(); render(); toast('Restored'); } }catch(e){ alert('That file is not a GTL backup.'); } };
+  r.onload = () => { try{ const d = JSON.parse(r.result); if(!d.piles) throw 0; if(confirm('Replace everything with this backup?')){ S = Object.assign(structuredClone(DEFAULTS), d);
+      ['piles','income','out','off','rentAdded','tradeBal','tags'].forEach(k=>{ if(!Array.isArray(S[k])) S[k] = structuredClone(DEFAULTS[k]); });
+      if(!Array.isArray(S.dayTargets) || S.dayTargets.length!==7) S.dayTargets = DEFAULTS.dayTargets.slice();
+      S.checks = S.checks || {}; S.sync = S.sync || {}; editing = null; outTag = null;
+      save(); render(); toast('Restored'); } }catch(e){ alert('That file is not a GTL backup.'); } };
   r.readAsText(f);
 }
 
 function keepFocus(id){ const el = document.getElementById(id); if(el) el.focus(); }
 
+const KEEP = ['inAmt','outAmt','outNote'];
+function grab(){ const m = {}; KEEP.forEach(id=>{ const e = document.getElementById(id); if(e) m[id] = e.value; }); return m; }
+function restoreInputs(m){ for(const id in m){ const e = document.getElementById(id); if(e && m[id]!=='') e.value = m[id]; } }
 function render(){
-  const amt = document.getElementById('inAmt'); const keep = amt ? amt.value : '';
+  const keep = grab();
   const calc = computeAll();
   const views = {today:viewToday, plan:viewPlan, week:viewWeek, history:viewHistory, setup:viewSetup};
   document.getElementById('app').innerHTML = views[tab](calc) + `<div class="build">${BUILD_ID}</div>`;
-  const amt2 = document.getElementById('inAmt'); if(amt2 && keep && tab==='today') amt2.value = keep;
+  restoreInputs(keep);
   document.getElementById('nav').innerHTML = [['today','Today'],['plan','Plan'],['week','Week'],['history','Log'],['setup','Setup']]
-    .map(([id,l])=>`<button class="${tab===id?'on':''}" onclick="tab='${id}';render();scrollTo(0,0)">${l}</button>`).join('');
+    .map(([id,l])=>`<button class="${tab===id?'on':''}" onclick="if(tab!=='${id}'){tab='${id}';editing=null;render();scrollTo(0,0)}">${l}</button>`).join('');
 }
 boot(['GTL OS  ' + BUILD_ID,'MEMORY CHECK ......... <span class=ok>OK</span>','LOADING PILES ........ <span class=ok>OK</span>','LOADING PLAN ......... <span class=ok>OK</span>','> READY']);
 render();
-document.addEventListener('visibilitychange', () => { if(!document.hidden) render(); });
+let shownDay = todayKey();
+document.addEventListener('visibilitychange', () => { if(document.hidden) return; const k = todayKey(); if(k!==shownDay){ shownDay = k; planDow = appDow(); editing = null; } render(); });
 </script>
 </body>
 </html>
