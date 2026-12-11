@@ -817,7 +817,7 @@ function exportData(){
 }
 // Clean a backup before it touches the app: bad dates dropped, amounts made numbers, odd ids stripped.
 function cleanBackup(d){ const id = v => String(v==null?'':v).replace(/[^\w-]/g,'') || uid(), num = v => { const x = +v; return isFinite(x) ? x : 0; }, okD = k => /^\d{4}-\d{2}-\d{2}$/.test(k), arr = v => Array.isArray(v) ? v : [];
-  if(Array.isArray(d.piles)) d.piles = d.piles.filter(p=>p&&typeof p==='object').map(p=>({...p, id:id(p.id), name:String(p.name??'—'), daily:num(p.daily), note:String(p.note??'')}));
+  if(Array.isArray(d.piles)) d.piles = d.piles.filter(p=>p&&typeof p==='object').map(p=>({...p, id:id(p.id), name:String(p.name??'Pile'), daily:num(p.daily), note:String(p.note??'')}));
   d.income = arr(d.income).filter(e=>e&&okD(e.date)).map(e=>({...e, id:id(e.id), amount:r2(num(e.amount)), source:String(e.source??'Other')}));
   d.out = arr(d.out).filter(e=>e&&okD(e.date)).map(e=>({...e, id:id(e.id), amount:r2(num(e.amount)), pile:id(e.pile), note:String(e.note??''), tag:String(e.tag??'')}));
   d.off = arr(d.off).filter(okD); d.rentAdded = arr(d.rentAdded).filter(m=>/^\d{4}-\d{2}$/.test(m));
