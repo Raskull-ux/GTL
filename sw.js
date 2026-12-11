@@ -10,7 +10,9 @@ self.addEventListener('fetch',e=>{
     // only keep good answers, so a 404 or an error page never replaces the saved app
     const net=fetch(r).then(res=>{ if(res.ok){ const copy=res.clone(); caches.open(C).then(c=>c.put(r,copy)); } return res; });
     const saved=await caches.match(r,{ignoreSearch:r.mode==='navigate'});
-    if(!saved) return net.catch(()=>caches.match('index.html').then(m=>m||Response.error()));
+    // offline with nothing saved: only a visit to a GTL page gets the app. A missing file just fails, and so does
+    // the old /gogo/ link (it only forwards to the real GoGo), so it never opens GTL by mistake.
+    if(!saved) return net.catch(()=>r.mode==='navigate' && !/\/gogo\//.test(new URL(r.url).pathname) ? caches.match('index.html').then(m=>m||Response.error()) : Response.error());
     // weak signal: if the network hangs, open the saved copy after 4 seconds
     return Promise.race([net.catch(()=>saved), new Promise(ok=>setTimeout(()=>ok(saved),4000))]);
   })());
